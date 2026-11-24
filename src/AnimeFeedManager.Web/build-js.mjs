@@ -18,7 +18,7 @@ const FOLDERS_TO_PROCESS = [
 const config = {
     minify: true,
     sourceMaps: true,
-    isModule: false,  // Treat as script, not ES module - preserves IIFE wrappers
+    isModule: false,  // Parse as script; webcomponents load as type="module" but have no import/export
     jsc: {
         minify: {
             compress: {
