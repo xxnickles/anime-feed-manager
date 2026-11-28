@@ -10,7 +10,18 @@ public sealed record UnknownEpisodes : ExpectedEpisodes;
 public closed record ReleaseSlot;
 
 /// <summary><paramref name="At"/> is the first sub release (UTC); its weekday and time anchor the weekly slot.</summary>
-public sealed record FirstRelease(DateTime At) : ReleaseSlot;
+public sealed record FirstRelease(DateTime At) : ReleaseSlot
+{
+    private static readonly TimeSpan Week = TimeSpan.FromDays(7);
+    private static readonly TimeSpan DueWindow = TimeSpan.FromHours(1);
+
+    /// <summary>Earliest weekly slot from <see cref="At"/> not yet past its one-hour due window (UTC).</summary>
+    public DateTime NextExpected(DateTime utcNow)
+    {
+        var elapsed = utcNow - DueWindow - At;
+        return elapsed < TimeSpan.Zero ? At : At + Week * (elapsed.Ticks / Week.Ticks + 1);
+    }
+}
 
 public sealed record UnknownRelease : ReleaseSlot;
 

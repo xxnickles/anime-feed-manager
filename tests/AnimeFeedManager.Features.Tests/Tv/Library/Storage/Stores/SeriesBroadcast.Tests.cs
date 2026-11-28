@@ -74,6 +74,66 @@ public class SeriesBroadcastTests
 
     #endregion
 
+    #region Next Expected Release Tests
+
+    private static readonly FirstRelease Anchor = new(new DateTime(2026, 10, 5, 15, 30, 0, DateTimeKind.Utc));
+
+    [Theory]
+    [InlineData(-30)]
+    [InlineData(-1)]
+    public void Should_Return_Anchor_When_First_Release_Is_Still_Ahead(int daysFromAnchor)
+    {
+        var result = Anchor.NextExpected(Anchor.At.AddDays(daysFromAnchor));
+
+        Assert.Equal(Anchor.At, result);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, 59)]
+    [InlineData(3, 0)]
+    [InlineData(3, 59)]
+    public void Should_Keep_Current_Slot_When_Within_Due_Hour(int weeksFromAnchor, int minutesPastSlot)
+    {
+        var slot = Anchor.At.AddDays(7 * weeksFromAnchor);
+
+        var result = Anchor.NextExpected(slot.AddMinutes(minutesPastSlot));
+
+        Assert.Equal(slot, result);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void Should_Roll_To_Next_Week_When_Due_Hour_Has_Passed(int weeksFromAnchor)
+    {
+        var slot = Anchor.At.AddDays(7 * weeksFromAnchor);
+
+        var result = Anchor.NextExpected(slot.AddHours(1));
+
+        Assert.Equal(slot.AddDays(7), result);
+    }
+
+    [Fact]
+    public void Should_Return_Upcoming_Slot_When_Between_Weekly_Releases()
+    {
+        var result = Anchor.NextExpected(Anchor.At.AddDays(7 * 5 + 2));
+
+        Assert.Equal(Anchor.At.AddDays(7 * 6), result);
+    }
+
+    [Fact]
+    public void Should_Return_Slot_When_Just_Before_It()
+    {
+        var slot = Anchor.At.AddDays(14);
+
+        var result = Anchor.NextExpected(slot.AddMinutes(-1));
+
+        Assert.Equal(slot, result);
+    }
+
+    #endregion
+
     #region Stream Link Tests
 
     [Fact]

@@ -1,0 +1,36 @@
+@using System.Globalization
+<time datetime="@Target.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)"
+      class="flex flex-col items-center gap-1 bg-base-100/30 backdrop-blur-sm px-2 py-1.5"
+      _="@Script">
+    <span data-countdown class="flex gap-3" hidden="@_due" aria-hidden="true">
+        @foreach (var (unit, value, label, digits) in _units)
+        {
+            <span class="flex flex-col items-center">
+                <span class="countdown text-xs font-bold leading-none"><span data-unit="@unit" style="--value:@value;--digits:@digits"></span></span>
+                <span class="text-[0.6rem] uppercase tracking-wider opacity-60">@label</span>
+            </span>
+        }
+    </span>
+    <span data-due class="text-sm font-bold leading-none" hidden="@(!_due)" aria-hidden="true">Due</span>
+    <span class="sr-only">@_label</span>
+</time>
+
+@code {
+    /// <summary>Expected release instant (UTC).</summary>
+    [Parameter, EditorRequired] public DateTime Target { get; set; }
+
+    private bool _due;
+    private (string Unit, int Value, string Label, int Digits)[] _units = [];
+    private string _label = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        var minutes = (int)Math.Ceiling((Target - DateTime.UtcNow).TotalMinutes);
+        _due = minutes <= 0;
+        var left = Math.Max(minutes, 0);
+        var (days, hours, mins) = (left / 1440, left % 1440 / 60, left % 60);
+        _units = [("d", days, "days", 1), ("h", hours, "hours", 2), ("m", mins, "mins", 2)];
+        _label = _due ? "Next episode due" : $"Next episode in {days}d {hours}h {mins}m";
+    }
+
+}

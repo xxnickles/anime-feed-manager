@@ -3,10 +3,10 @@ using Aspire.Hosting.Azure;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var signalR = builder.AddAzureSignalR("signalr", AzureSignalRServiceMode.Serverless)
-    .RunAsEmulator(emulator => emulator.WithImageTag("1.7.0"));
+    .RunAsEmulator(emulator => emulator.WithImageTag("1.7.1"));
 
 var storage = builder.AddAzureStorage("storage")
-    .RunAsEmulator(emulator => emulator.WithImageTag("3.37.0")
+    .RunAsEmulator(emulator => emulator.WithImageTag("3.38.0")
             .WithImagePullPolicy(ImagePullPolicy.Missing)
             .WithBindMount(builder.Configuration["AzuriteDataPath"] ?? "../../../azurite-data", "/data")
             .WithLifetime(ContainerLifetime.Persistent)
