@@ -4251,46 +4251,16 @@
   .bg-base-100 {
     background-color: var(--color-base-100);
   }
-  .bg-base-100\/15 {
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 15%, transparent);
-    }
-  }
-  .bg-base-100\/20 {
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 20%, transparent);
-    }
-  }
-  .bg-base-100\/25 {
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 25%, transparent);
-    }
-  }
   .bg-base-100\/30 {
     background-color: var(--color-base-100);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-base-100) 30%, transparent);
     }
   }
-  .bg-base-100\/45 {
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 45%, transparent);
-    }
-  }
   .bg-base-100\/80 {
     background-color: var(--color-base-100);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-base-100) 80%, transparent);
-    }
-  }
-  .bg-base-100\/85 {
-    background-color: var(--color-base-100);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-base-100) 85%, transparent);
     }
   }
   .bg-base-200 {
