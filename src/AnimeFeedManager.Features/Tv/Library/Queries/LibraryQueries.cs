@@ -42,29 +42,45 @@ public static class LibraryQueries
     }
 
 
-    public static PublicSeries ForAnonymous(this TvSeries series) => series.Status.ToString() switch
+    extension(TvSeries series)
     {
-        SeriesStatus.OngoingValue => new PublicSeries.Available(series),
-        SeriesStatus.CompletedValue => new PublicSeries.Completed(series),
-        _ => new PublicSeries.NotAvailable(series)
-    };
+        public PublicSeries ForAnonymous() => series.Status.ToString() switch
+        {
+            SeriesStatus.OngoingValue => new PublicSeries.Available(series),
+            SeriesStatus.CompletedValue => new PublicSeries.Completed(series),
+            _ => new PublicSeries.NotAvailable(series)
+        };
+
+        public SubscriberSeries ForUser(AuthenticatedUser user, SubscriptionType subscription) =>
+            (series.Status.ToString(), subscription) switch
+            {
+                (SeriesStatus.CompletedValue, var type) => new SubscriberSeries.Completed(user, series, type == SubscriptionType.Subscribed),
+                (_, SubscriptionType.Subscribed) => new SubscriberSeries.Subscribed(user, series),
+                (_, SubscriptionType.Interested) => new SubscriberSeries.Interested(user, series),
+                (SeriesStatus.OngoingValue, _) => new SubscriberSeries.AvailableForSubscription(user, series),
+                _ => new SubscriberSeries.AvailableForFuture(user, series)
+            };
+
+        /// <summary>The series as <paramref name="user"/> sees it; signed-in users cost one subscription point read.</summary>
+        public Task<Result<UserTvSeries, StorageError>> ForViewer(AppUser user,
+            TvSubscriptionGetter subscriptionGetter,
+            CancellationToken cancellationToken) =>
+            user switch
+            {
+                AuthenticatedUser au => subscriptionGetter(au.UserId, series.Id, cancellationToken)
+                    .Map(UserTvSeries (subscription) => series.ForUser(au, ToSubscriptionType(subscription?.Type))),
+                _ => Task.FromResult(Result<UserTvSeries, StorageError>.Success(series.ForAnonymous()))
+            };
+    }
 
     // A completed series wins over any subscription state (it takes no user actions); the
     // subscription survives only as a flag. Otherwise subscription state wins over airing state.
-    public static SubscriberSeries ForUser(this TvSeries series, AuthenticatedUser user, SubscriptionType subscription) =>
-        (series.Status.ToString(), subscription) switch
-        {
-            (SeriesStatus.CompletedValue, var type) => new SubscriberSeries.Completed(user, series, type == SubscriptionType.Subscribed),
-            (_, SubscriptionType.Subscribed) => new SubscriberSeries.Subscribed(user, series),
-            (_, SubscriptionType.Interested) => new SubscriberSeries.Interested(user, series),
-            (SeriesStatus.OngoingValue, _) => new SubscriberSeries.AvailableForSubscription(user, series),
-            _ => new SubscriberSeries.AvailableForFuture(user, series)
-        };
 
 
     private static SubscriptionType GetSubscriptionType(ImmutableArray<SubscriptionStorage> subscriptions,
         string seriesId) =>
-        Enum.TryParse<SubscriptionType>(subscriptions.FirstOrDefault(s => s.RowKey == seriesId)?.Type, out var type)
-            ? type
-            : SubscriptionType.None;
+        ToSubscriptionType(subscriptions.FirstOrDefault(s => s.RowKey == seriesId)?.Type);
+
+    private static SubscriptionType ToSubscriptionType(string? type) =>
+        Enum.TryParse<SubscriptionType>(type, out var parsed) ? parsed : SubscriptionType.None;
 }

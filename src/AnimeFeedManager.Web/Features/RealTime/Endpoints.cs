@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Http.Connections;
-
 namespace AnimeFeedManager.Web.Features.RealTime;
 
 internal static class Endpoints

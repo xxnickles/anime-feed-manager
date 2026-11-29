@@ -1,0 +1,25 @@
+@using AnimeFeedManager.Web.Features.Tv.Controls
+
+<EditForm Model="@_model"
+          hx-post="@Route"
+          hx-target="#releases-status"
+          hx-swap="outerHTML"
+          hx-confirm="@Confirm">
+    <input type="hidden" name="@nameof(_model.SeriesId)" value="@_model.SeriesId"/>
+    <input type="hidden" name="@nameof(_model.SeriesTitle)" value="@_model.SeriesTitle"/>
+    <button type="submit" class="btn btn-sm @ButtonClass">@Label</button>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public string Route { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string SeriesId { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string SeriesTitle { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Confirm { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string ButtonClass { get; set; } = string.Empty;
+
+    private TvSeriesActionViewModel _model = new();
+
+    protected override void OnParametersSet() =>
+        _model = new TvSeriesActionViewModel {SeriesId = SeriesId, SeriesTitle = SeriesTitle};
+}

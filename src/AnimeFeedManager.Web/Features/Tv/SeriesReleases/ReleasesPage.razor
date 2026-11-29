@@ -2,7 +2,9 @@
 @using AnimeFeedManager.Features.Tv.FeedManager
 @using AnimeFeedManager.Features.Tv.FeedManager.Queries
 @using AnimeFeedManager.Features.Tv.FeedManager.Storage.Stores
+@using AnimeFeedManager.Features.Tv.Library.Queries
 @using AnimeFeedManager.Features.Tv.Library.Storage.Stores
+@using AnimeFeedManager.Features.Tv.Subscriptions.Storage.Stores
 @using Azure.Storage.Blobs
 @inject ITableClientFactory TableClientFactory
 @inject BlobServiceClient BlobServiceClient
@@ -18,7 +20,7 @@
 
         <article class="card card-border border-base-300 bg-base-100 min-w-0 grow-[999] basis-[35rem]">
             <div class="card-body gap-7">
-                <ReleasesHeader Listing="_listing" />
+                <ReleasesHeader Listing="_listing" Viewer="_viewer" />
 
                 @if (!string.IsNullOrWhiteSpace(_listing.Synopsis))
                 {
@@ -66,6 +68,7 @@ else if (_error is not null)
     private static readonly ActivitySource Source = new(Telemetry.TvFeedManagerQueriesSource);
 
     private ReleaseListing? _listing;
+    private UserTvSeries _viewer = null!;
     private string? _error;
 
     private bool Completed => _listing?.Status.ToString() == SeriesStatus.CompletedValue;
@@ -89,6 +92,7 @@ else if (_error is not null)
     protected override async Task OnInitializedAsync()
     {
         using var activity = Source.StartActivity(FeedManagerTelemetry.QueryReleaseListingSpan);
+        var user = HttpContextAccessor.HttpContext?.GetCurrentUser() ?? new Anonymous();
         await ReleaseListingQuery
             .GetReleaseListing(
                 SeriesId,
@@ -97,10 +101,19 @@ else if (_error is not null)
                 TableClientFactory.TableStorageNyaaBindingGetter,
                 TableClientFactory.TableStorageNyaaCatalogGetter,
                 CancellationToken.None)
+            .Bind(listing => listing.Series
+                .ForViewer(user, TableClientFactory.TableStorageTvSubscription, CancellationToken.None)
+                .BindOnErrorWhen(_ => listing.Series.ForAnonymous(), _ => true)
+                .MapError(error => (StorageRequestError) error)
+                .Map(viewer => (Listing: listing, Viewer: viewer)))
             .MarkActivityErroredOnError()
             .FlushLogs(Logger)
             .Match(
-                listing => _listing = listing,
+                found =>
+                {
+                    _listing = found.Listing;
+                    _viewer = found.Viewer;
+                },
                 error =>
                 {
                     var notFound = error is StorageError.NotFound;
