@@ -1,6 +1,7 @@
+@using AnimeFeedManager.Web.Features.Tv.Controls
 @if (SeriesInfo is not null)
 {
-    <article id="@Id" class="card card-side card-border card-sm bg-base-100 border-base-300 shadow-sm hover:shadow-md transition-shadow duration-200 h-56 overflow-hidden relative">
+    <article id="@Id" class="card card-side card-border card-sm bg-base-100 border-base-300 shadow-sm hover:shadow-md transition-shadow duration-200 h-64 overflow-hidden relative">
         <div id="@LoaderId" class="absolute top-2 right-2 opacity-0 htmx-indicator z-10">
             <span class="loading loading-spinner loading-sm"></span>
         </div>
@@ -11,6 +12,12 @@
             {
                 <div class="col-start-1 row-start-1 m-1.5 self-start justify-self-start">
                     @CardBadge
+                </div>
+            }
+            @if (SeriesInfo.NextEpisode is { } next)
+            {
+                <div class="absolute inset-x-0 bottom-0 h-auto">
+                    <NextEpisodeCountdown Target="@next"></NextEpisodeCountdown>
                 </div>
             }
         </figure>

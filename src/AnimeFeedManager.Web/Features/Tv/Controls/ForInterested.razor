@@ -2,7 +2,7 @@
 @if (Model is not null)
 {
     <EditForm Model="@Model"
-              hx-post="tv/add-interested"
+              hx-post="@Route"
               hx-target="closest .card-filter-wrapper"
               hx-swap="outerHTML"
               hx-indicator="@Model.LoaderSelector"
@@ -22,6 +22,8 @@
 }
 
 @code {
+    public const string Route = "/tv/add-interested";
+
     [Parameter, EditorRequired] public TvSeriesActionViewModel? Model { get; set; }
 
     public static RenderFragment AsRenderFragment(TvSeriesActionViewModel viewModel) => builder =>

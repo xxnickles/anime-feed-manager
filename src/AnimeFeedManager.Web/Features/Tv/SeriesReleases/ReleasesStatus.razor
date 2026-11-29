@@ -1,0 +1,68 @@
+@using AnimeFeedManager.Features.Tv.Library.Queries
+@implements IRenderableComponent<UserTvSeries>
+
+@if (Series is not null)
+{
+    var title = Series.TvSeries.Title;
+    var id = Series.TvSeries.Id;
+    <div id="releases-status" class="flex flex-col gap-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider @_textClass">@_status.Text</h2>
+        @switch (Series)
+        {
+            case SubscriberSeries.AvailableForSubscription:
+                <ReleasesToggleForm Route="@SubscriptionRoute" SeriesId="@id" SeriesTitle="@title" Label="Subscribe"
+                                    ButtonClass="btn-success"
+                                    Confirm="@($"Do you want add {title} to your subscriptions?")"/>
+                break;
+            case SubscriberSeries.Subscribed:
+                <ReleasesToggleForm Route="@SubscriptionRoute" SeriesId="@id" SeriesTitle="@title" Label="Unsubscribe"
+                                    ButtonClass="btn-error"
+                                    Confirm="@($"Do you want remove {title} from your subscriptions?")"/>
+                break;
+            case SubscriberSeries.AvailableForFuture:
+                <ReleasesToggleForm Route="@InterestedRoute" SeriesId="@id" SeriesTitle="@title" Label="Interested"
+                                    ButtonClass="btn-success"
+                                    Confirm="@($"Do you want add {title} to your interested list?")"/>
+                break;
+            case SubscriberSeries.Interested:
+                <ReleasesToggleForm Route="@InterestedRoute" SeriesId="@id" SeriesTitle="@title" Label="Remove Interested"
+                                    ButtonClass="btn-ghost"
+                                    Confirm="@($"Do you want remove {title} from your interested list?")"/>
+                break;
+        }
+    </div>
+}
+
+@code {
+    public const string SubscriptionRoute = "/tv/releases/toggle-subscription";
+    public const string InterestedRoute = "/tv/releases/toggle-interested";
+
+    [Parameter, EditorRequired] public UserTvSeries? Series { get; set; }
+
+    private (string Text, StatusType Type) _status;
+    private string _textClass = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        if (Series is null) return;
+        _status = SeriesStatusBadge.For(Series);
+        _textClass = _status.Type switch
+        {
+            StatusType.Primary => "text-primary",
+            StatusType.Secondary => "text-secondary",
+            StatusType.Accent => "text-accent",
+            StatusType.Info => "text-info",
+            StatusType.Success => "text-success",
+            StatusType.Warning => "text-warning",
+            StatusType.Error => "text-error",
+            _ => "text-base-content"
+        };
+    }
+
+    public static RenderFragment AsRenderFragment(UserTvSeries series) => builder =>
+    {
+        builder.OpenComponent<ReleasesStatus>(0);
+        builder.AddAttribute(1, nameof(Series), series);
+        builder.CloseComponent();
+    };
+}

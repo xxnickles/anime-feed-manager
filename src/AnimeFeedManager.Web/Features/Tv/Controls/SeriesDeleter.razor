@@ -2,7 +2,7 @@
 {
     <li>
         <EditForm Model="@Model"
-                  hx-post="tv/remove-series"
+                  hx-post="@Route"
                   hx-swap="none"
                   data-role="remove-series"
                   hx-indicator="@Model.LoaderSelector"
@@ -34,5 +34,7 @@
 }
 
 @code {
+    public const string Route = "/tv/remove-series";
+
     [Parameter, EditorRequired] public RemoveSeriesViewModel? Model { get; set; }
 }

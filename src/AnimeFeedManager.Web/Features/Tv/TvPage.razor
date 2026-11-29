@@ -3,7 +3,7 @@
 <AppPageTitle Title="@(!_seasonError ? PageTitleForSeason(SeriesType.Tv, _season) : PageTitleForInvalidSeason())" />
 @if (!_seasonError)
 {
-    <TvGrid Season="_season"></TvGrid>
+    <TvGrid Season="_season" Filter="@Filter"></TvGrid>
 }
 else
 {
@@ -12,6 +12,9 @@ else
 
 @code {
     [Parameter] public string Season { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "filter")] public string? Filter { get; set; }
+
     private SeriesSeason _season = new(Shared.Types.Season.Current, Year.Current);
     bool _seasonError;
 

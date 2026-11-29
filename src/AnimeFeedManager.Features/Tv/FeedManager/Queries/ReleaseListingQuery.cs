@@ -7,6 +7,7 @@ using IdHelpers = AnimeFeedManager.Features.Common.IdHelpers;
 namespace AnimeFeedManager.Features.Tv.FeedManager.Queries;
 
 /// <param name="Episodes">The library's expected count.</param>
+/// <param name="Series">The library record the listing is projected from.</param>
 public sealed record ReleaseListing(
     string SeriesId,
     string Title,
@@ -16,7 +17,8 @@ public sealed record ReleaseListing(
     ImmutableArray<string> OtherTitles,
     ExpectedEpisodes Episodes,
     BroadcastHint Broadcast,
-    ReleaseFeed Feed);
+    ReleaseFeed Feed,
+    TvSeries Series);
 
 public closed record ReleaseFeed;
 
@@ -81,7 +83,8 @@ public static class ReleaseListingQuery
             OtherTitles(series),
             series.Episodes,
             series.Broadcast,
-            feed);
+            feed,
+            series);
 
     private static ImmutableArray<string> OtherTitles(TvSeries series) =>
     [

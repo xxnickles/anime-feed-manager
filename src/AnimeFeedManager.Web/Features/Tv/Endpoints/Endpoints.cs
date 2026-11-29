@@ -1,22 +1,31 @@
-﻿namespace AnimeFeedManager.Web.Features.Tv.Endpoints;
+﻿using AnimeFeedManager.Web.Features.Tv.Controls;
+using AnimeFeedManager.Web.Features.Tv.SeriesReleases;
+
+namespace AnimeFeedManager.Web.Features.Tv.Endpoints;
 
 public static class Endpoints
 {
     public static void MapTvSubscriptionsEndpoints(this RouteGroupBuilder group)
     {
-        group.MapPost("/tv/add-interested", InterestedHandlers.AddSeriesToInterested)
+        group.MapPost(ForInterested.Route, InterestedHandlers.AddSeriesToInterested)
             .RequireAuthorization();
         
-        group.MapPost("/tv/remove-interested", InterestedHandlers.RemoveInterestedSeries)
+        group.MapPost(ForInterestedRemoval.Route, InterestedHandlers.RemoveInterestedSeries)
             .RequireAuthorization();
         
-        group.MapPost("/tv/subscribe", SubscriptionHandlers.Subscribe)
+        group.MapPost(ForSubscription.Route, SubscriptionHandlers.Subscribe)
             .RequireAuthorization();
         
-        group.MapPost("/tv/unsubscribe",SubscriptionHandlers.Unsubscribe)
+        group.MapPost(ForSubscriptionRemoval.Route,SubscriptionHandlers.Unsubscribe)
             .RequireAuthorization();
         
-        group.MapPost("/tv/remove-series",LibraryManagement.RemoveSeries)
+        group.MapPost(ReleasesStatus.SubscriptionRoute, ReleasesStatusHandlers.ToggleSubscription)
+            .RequireAuthorization();
+
+        group.MapPost(ReleasesStatus.InterestedRoute, ReleasesStatusHandlers.ToggleInterested)
+            .RequireAuthorization();
+
+        group.MapPost(SeriesDeleter.Route,LibraryManagement.RemoveSeries)
             .RequireAuthorization(Policies.AdminRequired);
     }
 }

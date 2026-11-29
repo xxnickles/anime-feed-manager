@@ -1,13 +1,16 @@
+@using AnimeFeedManager.Features.Tv.FeedManager
 @using AnimeFeedManager.Features.Tv.FeedManager.Queries
 @using AnimeFeedManager.Features.Tv.FeedManager.SeriesReleases
 @using AnimeFeedManager.Features.Tv.Library.Storage.Stores
 
 <header class="flex flex-col gap-3 border-b-2 border-base-300 pb-6">
-    <h1 class="text-2xl font-bold leading-tight md:text-3xl">@Listing.Title</h1>
-    <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Badge Text="@StatusText" Type="@StatusBadge"/>
-        <span>@InfoLine</span>
-    </p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <h1 class="text-2xl font-bold leading-tight md:text-3xl">@Listing.Title</h1>
+        <AuthorizeView Roles="@UserRole.Admin()">
+            <a href="@FeedManagerRoutes.AdminSeries(Listing.SeriesId)" class="btn btn-sm btn-outline">Manage binding</a>
+        </AuthorizeView>
+    </div>
+    <p>@InfoLine</p>
 
     @if (Listing.Feed is NyaaReleaseFeed feed)
     {
@@ -32,21 +35,6 @@
     [Parameter, EditorRequired] public ReleaseListing Listing { get; set; } = null!;
 
     private string Status => Listing.Status.ToString();
-
-    // Same wording and colors as the season grid's anonymous badge.
-    private string StatusText => Status switch
-    {
-        SeriesStatus.OngoingValue => "Available",
-        SeriesStatus.CompletedValue => "Completed",
-        _ => "Not Available"
-    };
-
-    private StatusType StatusBadge => Status switch
-    {
-        SeriesStatus.OngoingValue => StatusType.Success,
-        SeriesStatus.CompletedValue => StatusType.Info,
-        _ => StatusType.Warning
-    };
 
     private string Count(NyaaReleaseFeed feed) => Listing.Episodes switch
     {

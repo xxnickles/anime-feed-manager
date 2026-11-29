@@ -1,4 +1,5 @@
 @using AnimeFeedManager.Features.Tv.FeedManager.Queries
+@using AnimeFeedManager.Features.Tv.Library.Queries
 
 <aside class="flex min-w-0 grow basis-64 flex-col gap-5">
     @if (Listing.Image is { } image)
@@ -40,8 +41,15 @@
             </div>
         </section>
     }
+
+    <section class="card card-border border-base-300 bg-base-100">
+        <div class="card-body p-4">
+            <ReleasesStatus Series="Viewer"/>
+        </div>
+    </section>
 </aside>
 
 @code {
     [Parameter, EditorRequired] public ReleaseListing Listing { get; set; } = null!;
+    [Parameter, EditorRequired] public UserTvSeries Viewer { get; set; } = null!;
 }

@@ -26,6 +26,21 @@
                 .afm-tip-text { color: @Light.OnTip !important; }
                 .afm-sep { border-top-color: @Light.Hairline !important; }
             }
+
+            @* Outlook mobile dark mode recolours inline styles and tags elements with data-og*; re-pin the palette. *@
+            [data-ogsb] .afm-page, .afm-page[data-ogsb] { background-color: @Dark.Page !important; }
+            [data-ogsb] .afm-card { background-color: @Dark.Card !important; }
+            [data-ogsb] .afm-strip { background-color: @Dark.Strip !important; }
+            [data-ogsb] .afm-red, [data-ogab] .afm-red { background-color: @Dark.Red !important; }
+            [data-ogsb] .afm-yellow { background-color: @Dark.Yellow !important; }
+            [data-ogsb] .afm-btn2, [data-ogab] .afm-btn2 { background-color: @Dark.Button2 !important; }
+            [data-ogsb] .afm-tip { background-color: @Dark.Tip !important; }
+            [data-ogsc] .afm-text, [data-ogac] .afm-text { color: @Dark.Text !important; }
+            [data-ogsc] .afm-muted { color: @Dark.Muted !important; }
+            [data-ogsc] .afm-arrow { color: @Dark.Arrow !important; }
+            [data-ogsc] .afm-on-accent, [data-ogsc] .afm-red, [data-ogsc] .afm-yellow, [data-ogac] .afm-red { color: @OnAccent !important; }
+            [data-ogsc] .afm-btn2, [data-ogac] .afm-btn2 { color: @Dark.OnButton2 !important; }
+            [data-ogsc] .afm-tip-text { color: @Dark.OnTip !important; }
         </style>
     </head>
     <body class="afm-page" style="margin:0; padding:0; background-color:@Dark.Page; color:@Dark.Text; font-family:@Sans; -webkit-text-size-adjust:100%;">
@@ -47,10 +62,10 @@
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                                 <tr>
                                     <td class="afm-red" style="background-color:@Dark.Red; border-radius:@Radius; padding:22px 20px; text-align:center;">
-                                        <h1 style="margin:0; font-family:@Marker; font-size:26px; font-weight:700; line-height:1.2; color:@OnAccent;">
+                                        <h1 class="afm-on-accent" style="margin:0; font-family:@Marker; font-size:26px; font-weight:700; line-height:1.2; color:@OnAccent;">
                                             🎬 New Episodes
                                         </h1>
-                                        <p style="margin:6px 0 0; font-size:13px; font-weight:700; color:@OnAccent;">
+                                        <p class="afm-on-accent" style="margin:6px 0 0; font-size:13px; font-weight:700; color:@OnAccent;">
                                             @DateTime.Today.ToString("MMMM dd, yyyy")
                                         </p>
                                     </td>

@@ -4,6 +4,7 @@ using AnimeFeedManager.Features.Tv.Subscriptions.Management;
 using AnimeFeedManager.Features.Tv.Subscriptions.Storage.Stores;
 using AnimeFeedManager.Web.Features.Tv.Controls;
 using Azure.Storage.Blobs;
+using Microsoft.AspNetCore.Components;
 
 namespace AnimeFeedManager.Web.Features.Tv.Endpoints;
 
@@ -18,7 +19,7 @@ internal static class InterestedHandlers
         [FromServices] ILogger<ForInterested> logger,
         HttpContext context,
         CancellationToken cancellationToken) =>
-        ToggleInterested(viewModel, clientFactory, blobServiceClient.Uri, logger, context, cancellationToken);
+        ToggleInterested(viewModel, TvCard.AsRenderFragment, clientFactory, blobServiceClient.Uri, logger, context, cancellationToken);
 
     internal static Task<RazorComponentResult> RemoveInterestedSeries(
         [FromForm] TvSeriesActionViewModel viewModel,
@@ -27,11 +28,12 @@ internal static class InterestedHandlers
         [FromServices] ILogger<ForInterestedRemoval> logger,
         HttpContext context,
         CancellationToken cancellationToken) =>
-        ToggleInterested(viewModel, clientFactory, blobServiceClient.Uri, logger, context, cancellationToken);
+        ToggleInterested(viewModel, TvCard.AsRenderFragment, clientFactory, blobServiceClient.Uri, logger, context, cancellationToken);
 
-    // The store toggles from the persisted state, so the card and the message follow the resulting state.
-    private static async Task<RazorComponentResult> ToggleInterested(
+    // The store toggles from the persisted state, so the rendered fragment and the message follow the resulting state.
+    internal static async Task<RazorComponentResult> ToggleInterested(
         TvSeriesActionViewModel viewModel,
+        Func<SubscriberSeries, RenderFragment> render,
         ITableClientFactory clientFactory,
         Uri publicBlobUri,
         ILogger logger,
@@ -56,7 +58,7 @@ internal static class InterestedHandlers
             .ToComponentResult(
                 card =>
                 [
-                    TvCard.AsRenderFragment(card),
+                    render(card),
                     Notifications.CreateNotificationToast("Interested",
                         Notifications.TextBody(card is SubscriberSeries.Interested
                             ? $"{card.TvSeries.Title} has been added to your interested list"

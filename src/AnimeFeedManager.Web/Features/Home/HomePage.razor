@@ -8,7 +8,7 @@
 @if (_season is not null)
 {
     <AppPageTitle Title="@PageTitleForSeason(SeriesType.Tv, _season)" />
-    <TvGrid Season="_season"></TvGrid>
+    <TvGrid Season="_season" Filter="@Filter"></TvGrid>
 }
 else
 {
@@ -17,6 +17,8 @@ else
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "filter")] public string? Filter { get; set; }
+
     private SeriesSeason? _season;
 
     protected override async Task OnInitializedAsync()

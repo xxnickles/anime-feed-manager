@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using AnimeFeedManager.Features.Scrapping;
 using AnimeFeedManager.Features.Scrapping.Nyaa;
 using AnimeFeedManager.Features.Tv.FeedManager.Collection;
+using AnimeFeedManager.Features.Tv.FeedManager.Matching;
 using AnimeFeedManager.Features.Tv.FeedManager.Queries;
 
 namespace AnimeFeedManager.Features.Tv.FeedManager.Search;
@@ -9,6 +10,7 @@ namespace AnimeFeedManager.Features.Tv.FeedManager.Search;
 /// <summary>One bindable release: every item sharing group, release title and variant.</summary>
 /// <param name="Trusted">Every item is trusted, so a binding to it can accept only trusted items.</param>
 /// <param name="Remake">Any item is flagged a nyaa remake, which usually means a lower-quality release.</param>
+/// <param name="Browse">nyaa's listing for the search a binding to this release would poll.</param>
 /// <param name="Episodes">Distinct episode labels, regular episodes first, in episode order.</param>
 public sealed record ReleaseCandidate(
     string Group,
@@ -18,6 +20,7 @@ public sealed record ReleaseCandidate(
     bool Remake,
     ImmutableArray<string> Episodes,
     DateTimeOffset Newest,
+    Uri Browse,
     bool Current);
 
 /// <param name="Full">The search filled nyaa's 75-item window, so older releases may be missing.</param>
@@ -70,6 +73,7 @@ public static class ReleaseSearch
                         .Distinct()
                 ],
                 release.Max(found => found.Item.Published),
+                NyaaBindingQuery.For(release.Key.Group, release.Key.Title, release.All(found => found.Item.Trusted)).BrowseUrl(),
                 binding is ActiveBinding active
                 && active.Group == release.Key.Group
                 && active.ReleaseTitle == release.Key.Title
