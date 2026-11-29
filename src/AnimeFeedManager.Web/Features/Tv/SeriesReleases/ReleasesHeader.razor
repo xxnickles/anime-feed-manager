@@ -1,7 +1,6 @@
 @using AnimeFeedManager.Features.Tv.FeedManager
 @using AnimeFeedManager.Features.Tv.FeedManager.Queries
 @using AnimeFeedManager.Features.Tv.FeedManager.SeriesReleases
-@using AnimeFeedManager.Features.Tv.Library.Queries
 @using AnimeFeedManager.Features.Tv.Library.Storage.Stores
 
 <header class="flex flex-col gap-3 border-b-2 border-base-300 pb-6">
@@ -11,10 +10,7 @@
             <a href="@FeedManagerRoutes.AdminSeries(Listing.SeriesId)" class="btn btn-sm btn-outline">Manage binding</a>
         </AuthorizeView>
     </div>
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <ReleasesStatus Series="Viewer"/>
-        <span>@InfoLine</span>
-    </div>
+    <p>@InfoLine</p>
 
     @if (Listing.Feed is NyaaReleaseFeed feed)
     {
@@ -37,7 +33,6 @@
 
 @code {
     [Parameter, EditorRequired] public ReleaseListing Listing { get; set; } = null!;
-    [Parameter, EditorRequired] public UserTvSeries Viewer { get; set; } = null!;
 
     private string Status => Listing.Status.ToString();
 

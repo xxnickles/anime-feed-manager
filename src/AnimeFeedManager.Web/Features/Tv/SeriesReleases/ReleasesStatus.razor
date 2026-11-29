@@ -5,8 +5,8 @@
 {
     var title = Series.TvSeries.Title;
     var id = Series.TvSeries.Id;
-    <div id="releases-status" class="flex flex-wrap items-center gap-2">
-        <Badge Text="@_status.Text" Type="@_status.Type"/>
+    <div id="releases-status" class="flex flex-col gap-3">
+        <h2 class="text-sm font-bold uppercase tracking-wider @_textClass">@_status.Text</h2>
         @switch (Series)
         {
             case SubscriberSeries.AvailableForSubscription:
@@ -40,10 +40,23 @@
     [Parameter, EditorRequired] public UserTvSeries? Series { get; set; }
 
     private (string Text, StatusType Type) _status;
+    private string _textClass = string.Empty;
 
     protected override void OnParametersSet()
     {
-        if (Series is not null) _status = SeriesStatusBadge.For(Series);
+        if (Series is null) return;
+        _status = SeriesStatusBadge.For(Series);
+        _textClass = _status.Type switch
+        {
+            StatusType.Primary => "text-primary",
+            StatusType.Secondary => "text-secondary",
+            StatusType.Accent => "text-accent",
+            StatusType.Info => "text-info",
+            StatusType.Success => "text-success",
+            StatusType.Warning => "text-warning",
+            StatusType.Error => "text-error",
+            _ => "text-base-content"
+        };
     }
 
     public static RenderFragment AsRenderFragment(UserTvSeries series) => builder =>

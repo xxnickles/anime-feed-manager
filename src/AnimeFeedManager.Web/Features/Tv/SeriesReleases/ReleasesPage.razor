@@ -16,11 +16,11 @@
 @if (_listing is not null)
 {
     <div class="mx-auto flex max-w-6xl flex-wrap items-start gap-8">
-        <ReleasesAside Listing="_listing" />
+        <ReleasesAside Listing="_listing" Viewer="_viewer" />
 
         <article class="card card-border border-base-300 bg-base-100 min-w-0 grow-[999] basis-[35rem]">
             <div class="card-body gap-7">
-                <ReleasesHeader Listing="_listing" Viewer="_viewer" />
+                <ReleasesHeader Listing="_listing" />
 
                 @if (!string.IsNullOrWhiteSpace(_listing.Synopsis))
                 {

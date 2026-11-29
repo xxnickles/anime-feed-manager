@@ -4641,6 +4641,9 @@
       color: var(--color-error-content);
     }
   }
+  .text-accent {
+    color: var(--color-accent);
+  }
   .text-base-content {
     color: var(--color-base-content);
   }
