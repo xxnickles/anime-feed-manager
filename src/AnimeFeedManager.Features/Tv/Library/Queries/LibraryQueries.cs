@@ -36,11 +36,13 @@ public static class LibraryQueries
         }
 
         return Task.FromResult(
-            Result<ImmutableArray<UserTvSeries>, StorageError>.Success(libraryData.Select(UserTvSeries (s) => MapForAnonymous(s)).ToImmutableArray()));
+            Result<ImmutableArray<UserTvSeries>, StorageError>.Success([
+                .. libraryData.Select(UserTvSeries (s) => s.ForAnonymous())
+            ]));
     }
 
 
-    private static PublicSeries MapForAnonymous(TvSeries series) => series.Status.ToString() switch
+    public static PublicSeries ForAnonymous(this TvSeries series) => series.Status.ToString() switch
     {
         SeriesStatus.OngoingValue => new PublicSeries.Available(series),
         SeriesStatus.CompletedValue => new PublicSeries.Completed(series),
