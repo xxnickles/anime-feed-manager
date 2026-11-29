@@ -18,7 +18,7 @@
            put grid.querySelectorAll(selector).length into badge
          end">
     <li>
-        <button type="button" class="menu-active gap-1.5"
+        <button type="button" class="@Item(GridFilterKeys.All)"
                 _="on click
                      remove .menu-active from <button/> in the closest <ul/>
                      add .menu-active to me
@@ -31,7 +31,7 @@
         </button>
     </li>
     <li>
-        <button type="button" class="gap-1.5"
+        <button type="button" class="@Item(GridFilterKeys.Available)"
                 _="on click
                      remove .menu-active from <button/> in the closest <ul/>
                      add .menu-active to me
@@ -46,7 +46,7 @@
     @if (IsAuthenticated)
     {
         <li>
-            <button type="button" class="gap-1.5"
+            <button type="button" class="@Item(GridFilterKeys.Subscribed)"
                     _="on click
                          remove .menu-active from <button/> in the closest <ul/>
                          add .menu-active to me
@@ -59,7 +59,7 @@
             </button>
         </li>
         <li>
-            <button type="button" class="gap-1.5"
+            <button type="button" class="@Item(GridFilterKeys.Interested)"
                     _="on click
                          remove .menu-active from <button/> in the closest <ul/>
                          add .menu-active to me
@@ -73,7 +73,7 @@
         </li>
     }
     <li>
-        <button type="button" class="gap-1.5"
+        <button type="button" class="@Item(GridFilterKeys.Completed)"
                 _="on click
                      remove .menu-active from <button/> in the closest <ul/>
                      add .menu-active to me
@@ -86,7 +86,7 @@
         </button>
     </li>
     <li>
-        <button type="button" class="gap-1.5"
+        <button type="button" class="@Item(GridFilterKeys.NotAvailable)"
                 _="on click
                      remove .menu-active from <button/> in the closest <ul/>
                      add .menu-active to me
@@ -103,4 +103,7 @@
 @code {
     [Parameter] public bool IsAuthenticated { get; set; }
     [Parameter, EditorRequired] public FilterCounters FilterCounters { get; set; }
+    [Parameter] public string Active { get; set; } = GridFilterKeys.All;
+
+    private string Item(string key) => key == Active ? "menu-active gap-1.5" : "gap-1.5";
 }

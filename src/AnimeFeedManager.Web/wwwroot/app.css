@@ -3947,11 +3947,11 @@
   .grid-cols-\[repeat\(auto-fit\,minmax\(min\(300px\,100\%\)\,0\.9fr\)\)\] {
     grid-template-columns: repeat(auto-fit,minmax(min(300px, 100%),0.9fr));
   }
-  .grid-cols-\[repeat\(auto-fit\,minmax\(min\(300px\,100\%\)\,1fr\)\)\] {
-    grid-template-columns: repeat(auto-fit,minmax(min(300px, 100%),1fr));
-  }
   .grid-cols-\[repeat\(auto-fit\,minmax\(min\(420px\,100\%\)\,1fr\)\)\] {
     grid-template-columns: repeat(auto-fit,minmax(min(420px, 100%),1fr));
+  }
+  .grid-cols-\[repeat\(auto-fit\,minmax\(min\(440px\,100\%\)\,1fr\)\)\] {
+    grid-template-columns: repeat(auto-fit,minmax(min(440px, 100%),1fr));
   }
   .grid-cols-\[repeat\(auto-fit\,minmax\(min\(480px\,100\%\)\,1fr\)\)\] {
     grid-template-columns: repeat(auto-fit,minmax(min(480px, 100%),1fr));
@@ -5029,6 +5029,9 @@
           grid-template-columns: minmax(auto, 1fr) auto;
         }
       }
+    }
+    .sm\:p-7 {
+      padding: calc(var(--spacing) * 7);
     }
   }
   @media (width >= 48rem) {

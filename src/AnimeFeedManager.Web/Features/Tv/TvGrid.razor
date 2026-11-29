@@ -12,7 +12,7 @@
 <SeriesSummary Season="Season" FilterCounters="_filterCounters"></SeriesSummary>
 @if (_series.Length > 0)
 {
-    <SeriesGrid IsAuthenticated="@(_user is AuthenticatedUser)" FilterCounters="_filterCounters">
+    <SeriesGrid IsAuthenticated="@(_user is AuthenticatedUser)" FilterCounters="_filterCounters" Filter="@Filter">
         @foreach (var series in _series)
         {
             <TvCard Series="series"></TvCard>
@@ -27,6 +27,7 @@ else
 
 @code {
     [Parameter, EditorRequired] public SeriesSeason Season { get; set; } = new(Shared.Types.Season.Current, Year.Current);
+    [Parameter] public string? Filter { get; set; }
     ImmutableArray<UserTvSeries> _series = [];
     AppUser _user = new Anonymous();
     FilterCounters _filterCounters = new();
