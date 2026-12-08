@@ -73,7 +73,12 @@ resource webApp 'Microsoft.Web/sites@2025-03-01' = {
       http20Enabled: true
       alwaysOn: false
       healthCheckPath: '/health'
-      appSettings: [
+      appSettings: concat(hasCustomHost ? [
+        {
+          name: 'WebApp__CustomHostName'
+          value: customHostName
+        }
+      ] : [], [
         {
           name: 'ConnectionStrings__BlobConnection'
           value: 'https://${storageAccountName}.blob.${environment().suffixes.storage}'
@@ -102,7 +107,7 @@ resource webApp 'Microsoft.Web/sites@2025-03-01' = {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
           value: appInsightsConnectionString
         }
-      ]
+      ])
     }
     httpsOnly: true
   }

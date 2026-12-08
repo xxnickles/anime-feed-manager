@@ -8,6 +8,7 @@ using AnimeFeedManager.Web.Features.Admin.Endpoints;
 using AnimeFeedManager.Web.Features.RealTime;
 using AnimeFeedManager.Web.Features.Security.Endpoints;
 using AnimeFeedManager.Web.Features.Tv.Endpoints;
+using AnimeFeedManager.Web.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +33,8 @@ builder.RegisterRealTimeServices();
 
 
 var app = builder.Build();
+
+app.UseCustomHostOnly();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
