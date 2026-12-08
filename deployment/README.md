@@ -146,7 +146,7 @@ If the domain has `CAA` records, they must allow `digicert.com`.
 | `WebApp__CustomHostName` app setting: the web app answers 403 to any other host | `modules/blazor-app.bicep`, `Web/Hosting/CustomHost.cs` |
 | Email links (`WebApp__BaseUrl`) and SignalR CORS use the custom hostname | `main.bicep` → `modules/functions.bicep` |
 
-The default hostname still serves `/health` to App Service health probes (authenticated by the `x-ms-auth-internal-token` header); everything else on it is 403.
+On the default hostname only `/health` and `/alive` answer (App Service health probes target it); everything else is 403.
 
 ### Passkeys
 
