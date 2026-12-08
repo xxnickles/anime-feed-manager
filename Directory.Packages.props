@@ -12,15 +12,15 @@
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
     <PackageVersion Include="Azure.Storage.Queues" Version="12.28.2" />
     <!-- Aspire packages -->
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Azure.Storage.Queues" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.Functions" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.SignalR" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.0" />
-    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.0" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Data.Tables" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Azure.Storage.Queues" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Functions" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.SignalR" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
     <!-- Microsoft packages -->
     <PackageVersion Include="Microsoft.ApplicationInsights.WorkerService" Version="2.23.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components" Version="11.0.0" />
@@ -51,8 +51,8 @@
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Passwordless.AspNetCore" Version="2.0.0" />
-    <PackageVersion Include="Raffinert.FuzzySharp" Version="6.0.3" />
-    <PackageVersion Include="WireMock.Net" Version="2.35.0" />
-    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageVersion Include="Raffinert.FuzzySharp" Version="7.0.0" />
+    <PackageVersion Include="WireMock.Net" Version="2.36.0" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 </Project>

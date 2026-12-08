@@ -31,7 +31,7 @@ param automatedBindingSchedule string = '0 20 5 * * *'
 param feedSettlementSchedule string = '0 40 6 * * *'
 
 @description('Public web app URL: SignalR CORS and email links')
-param webAppUrl string = 'https://${loadJsonContent('shared-variables.json').webAppName}.azurewebsites.net'
+param webAppUrl string
 
 // Load shared variables
 var config = loadJsonContent('shared-variables.json')
