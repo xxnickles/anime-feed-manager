@@ -125,6 +125,33 @@ az functionapp config appsettings list \
 - App settings changes trigger automatic Function App restart (~30 seconds)
 - Schedule changes take effect immediately after restart
 
+## Custom Domain (Optional)
+
+Set the **Repository Variable** `CUSTOM_HOST_NAME` (Settings > Secrets and variables > Actions > Variables) to serve the web app on your own hostname, e.g. `app.example.com`. Unset, the app stays on its default `*.azurewebsites.net` hostname and none of the below is deployed.
+
+### DNS records (create before setting the variable)
+
+| Type | Name | Value | Notes |
+|------|------|-------|-------|
+| `CNAME` | `<subdomain>` | `<webAppName>.azurewebsites.net` | Must point directly at the app: no proxy (e.g. Cloudflare "DNS only"), no intermediate CNAME |
+| `TXT` | `asuid.<subdomain>` | Web app domain verification ID | `az webapp show -g <RESOURCE_GROUP> -n <webAppName> --query customDomainVerificationId -o tsv` |
+
+If the domain has `CAA` records, they must allow `digicert.com`.
+
+### What the variable deploys
+
+| Effect | Where |
+|--------|-------|
+| Hostname binding + free App Service Managed Certificate (auto-renewed), SNI TLS | `modules/blazor-app.bicep`, `modules/custom-host-sni.bicep` |
+| `WebApp__CustomHostName` app setting: the web app answers 403 to any other host | `modules/blazor-app.bicep`, `Web/Hosting/CustomHost.cs` |
+| Email links (`WebApp__BaseUrl`) and SignalR CORS use the custom hostname | `main.bicep` → `modules/functions.bicep` |
+
+The default hostname still serves `/health` to App Service health probes (authenticated by the `x-ms-auth-internal-token` header); everything else on it is 403.
+
+### Passkeys
+
+Passkeys are bound to the hostname they were registered on. After switching hosts, register a new passkey on the custom hostname and delete the old credential (Passwordless.dev `/credentials/delete`).
+
 ## Deployment Order
 
 1. **Configure GitHub Secrets** - Add all required secrets listed above
@@ -191,6 +218,7 @@ The Bicep templates create the following Azure resources:
 | SignalR Service | Real-time notifications | Free_F1 |
 | Application Insights | Telemetry from both hosts; workspace-based on an Azure-managed Log Analytics workspace | - |
 | AFM Operations workbook | Dashboards over App Insights (see [Monitoring](#monitoring)) | - |
+| Managed certificate + hostname binding | Only with `CUSTOM_HOST_NAME` (see [Custom Domain](#custom-domain-optional)) | Free |
 
 **Notes:**
 - The Web App Plan uses Basic B2 (2 cores, 3.5 GB RAM).
