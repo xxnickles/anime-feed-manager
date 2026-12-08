@@ -18,6 +18,11 @@ param passwordlessApiKey string
 @description('Passwordless API secret')
 param passwordlessApiSecret string
 
+@description('Custom hostname to bind with a managed certificate; empty skips the binding')
+param customHostName string = ''
+
+var hasCustomHost = !empty(customHostName)
+
 // Load shared variables
 var config = loadJsonContent('shared-variables.json')
 
@@ -147,7 +152,42 @@ resource signalRRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-
   }
 }
 
+// Custom domain: the managed certificate needs the hostname bound first, so bind without TLS,
+// issue the certificate, then rebind with SNI (a module, as a resource can't be declared twice).
+// Prerequisite DNS: CNAME to the default hostname + asuid TXT verification record.
+resource customHostBinding 'Microsoft.Web/sites/hostNameBindings@2025-03-01' = if (hasCustomHost) {
+  parent: webApp
+  name: customHostName
+  properties: {
+    siteName: webApp.name
+    hostNameType: 'Verified'
+    customHostNameDnsRecordType: 'CName'
+    sslState: 'Disabled'
+  }
+}
+
+resource customHostCertificate 'Microsoft.Web/certificates@2025-03-01' = if (hasCustomHost) {
+  name: '${customHostName}-${webPlan.name}'
+  location: location
+  properties: {
+    serverFarmId: webPlan.id
+    canonicalName: customHostName
+  }
+  dependsOn: [
+    customHostBinding
+  ]
+}
+
+module customHostSni 'custom-host-sni.bicep' = if (hasCustomHost) {
+  name: 'custom-host-sni'
+  params: {
+    webAppName: webApp.name
+    hostName: customHostName
+    certificateThumbprint: customHostCertificate!.properties.thumbprint
+  }
+}
+
 // Outputs
 output webAppName string = webApp.name
-output webAppUrl string = 'https://${webApp.properties.defaultHostName}'
+output webAppUrl string = hasCustomHost ? 'https://${customHostName}' : 'https://${webApp.properties.defaultHostName}'
 output webPlanId string = webPlan.id

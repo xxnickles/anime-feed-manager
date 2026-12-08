@@ -32,6 +32,13 @@ param automatedBindingSchedule string = '0 20 5 * * *'
 @description('Cron schedule for nyaa feed settlement (NCrontab 6-field format)')
 param feedSettlementSchedule string = '0 40 6 * * *'
 
+@description('Custom hostname for the web app (DNS must already point at it); empty keeps the default hostname only')
+param customHostName string = ''
+
+var webAppUrl = empty(customHostName)
+  ? 'https://${loadJsonContent('modules/shared-variables.json').webAppName}.azurewebsites.net'
+  : 'https://${customHostName}'
+
 // Deploy common resources (Storage Account, Application Insights)
 module common 'modules/common.bicep' = {
   name: 'common'
@@ -54,6 +61,7 @@ module functions 'modules/functions.bicep' = {
     scrapingSchedule: scrapingSchedule
     automatedBindingSchedule: automatedBindingSchedule
     feedSettlementSchedule: feedSettlementSchedule
+    webAppUrl: webAppUrl
   }
 }
 
@@ -67,6 +75,7 @@ module blazorApp 'modules/blazor-app.bicep' = {
     signalRName: functions.outputs.signalRName
     passwordlessApiKey: passwordlessApiKey
     passwordlessApiSecret: passwordlessApiSecret
+    customHostName: customHostName
   }
 }
 
