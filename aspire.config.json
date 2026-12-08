@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "src/AnimeFeedManager.AspireHost/AnimeFeedManager.AspireHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.1"
   }
 }
