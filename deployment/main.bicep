@@ -1,24 +1,23 @@
 @description('Azure region for all resources')
 param location string = resourceGroup().location
 
-@secure()
-@description('Gmail sender email address')
-param gmailFromEmail string
+@description('Notification sender email address')
+param smtpFromEmail string
 
 @secure()
-@description('Gmail app password')
-param gmailAppPassword string
+@description('SMTP password (Resend API key)')
+param smtpPassword string
 
-@secure()
-@description('Passwordless API key')
+@description('Passwordless public API key')
+#disable-next-line secure-secrets-in-params // Public key: rendered into every page
 param passwordlessApiKey string
 
 @secure()
 @description('Passwordless API secret')
 param passwordlessApiSecret string
 
-@description('Gmail sender display name')
-param gmailFromName string = 'Anime Feed Manager'
+@description('Notification sender display name')
+param smtpFromName string = 'Anime Feed Manager'
 
 @description('Cron schedule for feed notifications (NCrontab 6-field format)')
 param feedNotificationSchedule string = '0 0 * * * *'
@@ -54,9 +53,9 @@ module functions 'modules/functions.bicep' = {
     location: location
     storageAccountName: common.outputs.storageAccountName
     appInsightsConnectionString: common.outputs.appInsightsConnectionString
-    gmailFromEmail: gmailFromEmail
-    gmailAppPassword: gmailAppPassword
-    gmailFromName: gmailFromName
+    smtpFromEmail: smtpFromEmail
+    smtpPassword: smtpPassword
+    smtpFromName: smtpFromName
     feedNotificationSchedule: feedNotificationSchedule
     scrapingSchedule: scrapingSchedule
     automatedBindingSchedule: automatedBindingSchedule

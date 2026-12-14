@@ -64,10 +64,7 @@ dotnet user-secrets set "Passwordless:ApiSecret" "<api-secret>"
     "DOTNET_SYSTEM_NET_DISABLEIPV6": "1",
     "FeedNotificationSchedule": "0 0 * * * *",
     "ScrapingSchedule": "0 0 0 1 1 *",
-    "AzureWebJobs.ScheduledTvLibraryUpdate.Disabled": "true",
-    "Gmail:FromEmail": "<gmail-address>",
-    "Gmail:FromName": "Anime Feed Manager",
-    "Gmail:AppPassword": "<gmail-app-password>"
+    "AzureWebJobs.ScheduledTvLibraryUpdate.Disabled": "true"
   },
   "Host": {
     "CORS": "http://localhost:5020,https://localhost:7132",
@@ -78,7 +75,15 @@ dotnet user-secrets set "Passwordless:ApiSecret" "<api-secret>"
 
 > **Go easy on AnimeSchedule.** It answers request bursts with a `429` that bans the caller's whole IP range for days. Keep the scheduled library update disabled locally and trigger imports from the admin UI when needed. `DOTNET_SYSTEM_NET_DISABLEIPV6` forces IPv4, so a ban on your IPv6 range doesn't block development.
 
-Gmail settings are only needed to send notification emails; use a Gmail [app password](https://support.google.com/accounts/answer/185833), not the account password. Full settings reference: [src/README.md](src/README.md#configuration).
+**Email** (AppHost user secrets; the AppHost passes them to Functions with the Resend SMTP settings):
+
+```bash
+cd src/AnimeFeedManager.AspireHost
+dotnet user-secrets set "Parameters:smtp-password" "<resend-api-key>"
+dotnet user-secrets set "Parameters:smtp-from-email" "<sender-address>"
+```
+
+Use a separate Resend key for development (Sending access, restricted to the sender domain). Full settings reference: [src/README.md](src/README.md#configuration).
 
 ## Documentation
 

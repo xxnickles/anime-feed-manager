@@ -9,7 +9,7 @@ public static class Registration
 {
     public static void RegisterEmailSender(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<GmailOptions>(configuration.GetSection(GmailOptions.SectionName));
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
         services.TryAddScoped<IEmailNotificationSender, EmailNotificationSender>();
     }
 }

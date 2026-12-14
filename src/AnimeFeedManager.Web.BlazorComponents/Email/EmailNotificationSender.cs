@@ -13,18 +13,15 @@ namespace AnimeFeedManager.Web.BlazorComponents.Email;
 internal sealed record EmailBody(string Html, string Text);
 
 /// <summary>
-/// Email sender implementation using Gmail SMTP with Blazor component rendering
+/// Sends Blazor-rendered email over SMTP (STARTTLS required).
 /// </summary>
 public sealed class EmailNotificationSender : IEmailNotificationSender
 {
-    private const string GmailSmtpHost = "smtp.gmail.com";
-    private const int GmailSmtpPort = 587;
-
-    private readonly GmailOptions _options;
+    private readonly SmtpOptions _options;
     private readonly BlazorRenderer _blazorRenderer;
 
     public EmailNotificationSender(
-        IOptions<GmailOptions> options,
+        IOptions<SmtpOptions> options,
         BlazorRenderer blazorRenderer)
     {
         _options = options.Value;
@@ -93,8 +90,8 @@ public sealed class EmailNotificationSender : IEmailNotificationSender
 
             using var client = new SmtpClient();
 
-            await client.ConnectAsync(GmailSmtpHost, GmailSmtpPort, SecureSocketOptions.StartTls, cancellationToken);
-            await client.AuthenticateAsync(_options.FromEmail, _options.AppPassword, cancellationToken);
+            await client.ConnectAsync(_options.Host, _options.Port, SecureSocketOptions.StartTls, cancellationToken);
+            await client.AuthenticateAsync(_options.Username, _options.Password, cancellationToken);
             await client.SendAsync(message, cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
 
