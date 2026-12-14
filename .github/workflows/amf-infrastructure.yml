@@ -48,11 +48,11 @@ jobs:
           resource-group-name: ${{ env.RESOURCE_GROUP }}
           template-file: ./deployment/main.bicep
           parameters: |
-            gmailFromEmail: ${{ toJSON(secrets.GMAIL_FROM_EMAIL) }}
-            gmailAppPassword: ${{ toJSON(secrets.GMAIL_APP_PASSWORD) }}
-            passwordlessApiKey: ${{ toJSON(secrets.PASSWORDLESS_API_KEY) }}
+            smtpFromEmail: ${{ toJSON(vars.SMTP_FROM_EMAIL) }}
+            smtpPassword: ${{ toJSON(secrets.SMTP_PASSWORD) }}
+            passwordlessApiKey: ${{ toJSON(vars.PASSWORDLESS_API_KEY) }}
             passwordlessApiSecret: ${{ toJSON(secrets.PASSWORDLESS_API_SECRET) }}
-            gmailFromName: "Anime Feed Manager"
+            smtpFromName: "Anime Feed Manager"
             feedNotificationSchedule: "0 0 * * * *"
             scrapingSchedule: "0 0 4 * * 6"
             automatedBindingSchedule: "0 20 5 * * *"

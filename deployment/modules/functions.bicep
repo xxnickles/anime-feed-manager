@@ -7,16 +7,24 @@ param storageAccountName string
 @description('Application Insights connection string')
 param appInsightsConnectionString string
 
-@secure()
-@description('Gmail sender email address')
-param gmailFromEmail string
+@description('SMTP host (STARTTLS required)')
+param smtpHost string = 'smtp.resend.com'
+
+@description('SMTP STARTTLS submission port')
+param smtpPort int = 587
+
+@description('SMTP username')
+param smtpUsername string = 'resend'
 
 @secure()
-@description('Gmail app password')
-param gmailAppPassword string
+@description('SMTP password (Resend API key)')
+param smtpPassword string
 
-@description('Gmail sender display name')
-param gmailFromName string = 'Anime Feed Manager'
+@description('Notification sender email address')
+param smtpFromEmail string
+
+@description('Notification sender display name')
+param smtpFromName string = 'Anime Feed Manager'
 
 @description('Cron schedule for feed notifications (NCrontab 6-field format)')
 param feedNotificationSchedule string = '0 0 * * * *'
@@ -133,9 +141,12 @@ resource functionAppSettings 'Microsoft.Web/sites/config@2025-03-01' = {
     SignalRConnectionString__serviceUri: 'https://${signalR.properties.hostName}'
     SignalRConnectionString__credential: 'managedidentity'
     WebApp__BaseUrl: webAppUrl
-    Gmail__FromEmail: gmailFromEmail
-    Gmail__FromName: gmailFromName
-    Gmail__AppPassword: gmailAppPassword
+    Smtp__Host: smtpHost
+    Smtp__Port: string(smtpPort)
+    Smtp__Username: smtpUsername
+    Smtp__Password: smtpPassword
+    Smtp__FromEmail: smtpFromEmail
+    Smtp__FromName: smtpFromName
     APPLICATIONINSIGHTS_CONNECTION_STRING: appInsightsConnectionString
     FeedNotificationSchedule: feedNotificationSchedule
     ScrapingSchedule: scrapingSchedule

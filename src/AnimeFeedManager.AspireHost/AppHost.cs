@@ -18,6 +18,10 @@ var tables = storage.AddTables("TablesConnection");
 
 builder.AddJavaScriptApp("BuildJsCss", "../AnimeFeedManager.Web", "watch");
 
+// Values from AppHost user secrets: Parameters:smtp-password, Parameters:smtp-from-email
+var smtpPassword = builder.AddParameter("smtp-password", secret: true);
+var smtpFromEmail = builder.AddParameter("smtp-from-email");
+
 var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManager.Functions/AnimeFeedManager.Functions.csproj")
     .WithExternalHttpEndpoints()
     .WithHostStorage(storage)
@@ -32,7 +36,13 @@ var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManag
     // Here, not local.settings.json (gitignored): an unresolved timer setting stops the host.
     // Hourly locally (daily in Azure), offset from the hourly feed run at :00.
     .WithEnvironment("AutomatedBindingSchedule", "0 20 * * * *")
-    .WithEnvironment("FeedSettlementSchedule", "0 40 * * * *");
+    .WithEnvironment("FeedSettlementSchedule", "0 40 * * * *")
+    .WithEnvironment("Smtp__Host", "smtp.resend.com")
+    .WithEnvironment("Smtp__Port", "587")
+    .WithEnvironment("Smtp__Username", "resend")
+    .WithEnvironment("Smtp__Password", smtpPassword)
+    .WithEnvironment("Smtp__FromEmail", smtpFromEmail)
+    .WithEnvironment("Smtp__FromName", "Anime Feed Manager");
 
 var web = builder.AddDotnetProject("web", "../AnimeFeedManager.Web/AnimeFeedManager.Web.csproj")
     .WaitFor(functions)

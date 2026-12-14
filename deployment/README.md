@@ -20,27 +20,32 @@ For detailed OIDC setup instructions, see [OIDC-SETUP.md](OIDC-SETUP.md).
 
 | Secret | Description |
 |--------|-------------|
-| `PASSWORDLESS_API_KEY` | Passwordless.dev API key (public) |
 | `PASSWORDLESS_API_SECRET` | Passwordless.dev API secret |
 
-### Gmail SMTP
+### Email (Resend SMTP)
 
 | Secret | Description |
 |--------|-------------|
-| `GMAIL_FROM_EMAIL` | Gmail sender email address |
-| `GMAIL_APP_PASSWORD` | Gmail app-specific password (not your account password) |
+| `SMTP_PASSWORD` | Resend API key: **Sending access**, restricted to the sender domain |
 
-To create a Gmail app password:
-1. Enable 2-Step Verification on your Google account
-2. Go to Google Account > Security > App passwords
-3. Create a new app password for "Mail"
+The sender domain must be verified in Resend (DKIM + return-path records). SMTP host, port (587, STARTTLS) and username default in `modules/functions.bicep`.
 
 ### Admin User Seeding
 
 | Secret | Description |
 |--------|-------------|
-| `ADMIN_USER_ID` | Passwordless user ID for the admin user |
+| `ADMIN_USER_ID` | Passwordless user ID for the admin user; keep secret: `/add-credential/{UserId}` accepts it unauthenticated |
 | `ADMIN_EMAIL` | Admin user email address |
+
+## GitHub Variables
+
+**Repository Variables** (Settings > Secrets and variables > Actions > Variables). Variables print unmasked in Actions logs, public on this repo: only values that are already public belong here.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `PASSWORDLESS_API_KEY` | Yes | Passwordless.dev public API key (rendered into every page) |
+| `SMTP_FROM_EMAIL` | Yes | Notification sender address on the Resend-verified domain |
+| `CUSTOM_HOST_NAME` | No | See [Custom Domain](#custom-domain-optional) |
 
 ## Optional Parameters (Hardcoded Defaults)
 
@@ -48,7 +53,7 @@ These values are hardcoded in the infrastructure workflow (`.github/workflows/am
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `gmailFromName` | `Anime Feed Manager` | Email sender display name |
+| `smtpFromName` | `Anime Feed Manager` | Email sender display name |
 | `feedNotificationSchedule` | `0 0 * * * *` | Cron schedule for feed notifications (hourly) |
 | `scrapingSchedule` | `0 0 4 * * 6` | Cron schedule for full library scraping (weekly Saturday 4 AM UTC) |
 | `automatedBindingSchedule` | `0 20 5 * * *` | Cron schedule for automated SubsPlease bindings (daily 5:20 AM UTC) |

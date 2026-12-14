@@ -10,8 +10,8 @@ param appInsightsConnectionString string
 @description('SignalR Service name')
 param signalRName string
 
-@secure()
-@description('Passwordless API key')
+@description('Passwordless public API key')
+#disable-next-line secure-secrets-in-params // Public key: rendered into every page
 param passwordlessApiKey string
 
 @secure()
