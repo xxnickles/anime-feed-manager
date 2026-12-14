@@ -12,14 +12,13 @@
 
 <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1">
-        <AdminBreadcrumbs/>
+        <AdminBreadcrumbs />
         <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-primary">Operations</h1>
         <p class="text-sm text-base-content/70">Pipeline activity and maintenance tasks.</p>
     </div>
     <label for="period-selector" class="select select-sm w-auto">
         <span class="label">Period</span>
-        <select id="period-selector"
-                _="on change send periodChanged(value: my value) to body">
+        <select id="period-selector" _="on change send periodChanged(value: my value) to body">
             <option value="7d">Last Week</option>
             <option value="14d">Last 2 Weeks</option>
             <option value="30d" selected>Last Month</option>
@@ -29,10 +28,9 @@
     </label>
 </header>
 
-<section aria-label="Period summary"
-         class="mb-10 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
-    <StatCardSkeleton CardId="last-scrape" Endpoint="/admin/stats/last-scrape" Trigger="periodChanged from:body"/>
-    <StatCardSkeleton CardId="errors" Endpoint="/admin/stats/errors" Trigger="periodChanged from:body"/>
+<section aria-label="Period summary" class="mb-10 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
+    <StatCardSkeleton CardId="last-scrape" Endpoint="/admin/stats/last-scrape" Trigger="periodChanged from:body" />
+    <StatCardSkeleton CardId="errors" Endpoint="/admin/stats/errors" Trigger="periodChanged from:body" />
     <article id="@NotificationsStatCard.CardId" class="card bg-base-200 shadow-sm min-w-0">
         <div class="card-body gap-3 p-5" role="status" aria-label="Loading">
             <div class="skeleton h-4 w-24" aria-hidden="true"></div>
@@ -40,15 +38,15 @@
             <div class="skeleton h-3 w-32" aria-hidden="true"></div>
         </div>
     </article>
-    <StatCardSkeleton CardId="nyaa" Endpoint="/admin/stats/nyaa" Trigger="periodChanged from:body"/>
+    <StatCardSkeleton CardId="nyaa" Endpoint="/admin/stats/nyaa" Trigger="periodChanged from:body" />
     <StatCardSkeleton CardId="automated-binding" Endpoint="/admin/stats/automated-binding"
-                      Trigger="@AppEventTrigger.On(AppEventNames.AutomatedBindingFinished, AutomatedSeriesBinding.RunSubject)"/>
+                      Trigger="@AppEventTrigger.On(AppEventNames.AutomatedBindingFinished, AutomatedSeriesBinding.RunSubject)" />
 </section>
 
 <h2 class="mb-8">Charts</h2>
-<Charts/>
+<Charts />
 
-<RecentReleasesCard/>
+<RecentReleasesCard />
 
 <section class="mt-10 flex flex-col gap-4">
     <div class="flex flex-wrap items-baseline justify-between gap-4">
@@ -60,23 +58,27 @@
     <div class="grid items-start grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-4">
         
         <div class="card bg-base-200 shadow-sm">
-            <h3 class="m-0 px-5 py-3 border-b border-base-300 text-xs font-semibold uppercase tracking-wide text-base-content/70">TV series</h3>
-            <div class="divide-y divide-base-300">
-                <TvLatestSeasonUpdate/>
-                <TvSeasonalUpdate/>
-                <TvNotificationsTrigger/>
-                <AutomatedBindingTrigger/>
-                <FeedSettlementTrigger/>
-                <FeedManagerEntry/>
+            <h3
+                class="m-0 px-5 py-3 border-b border-base-300 text-xs font-semibold uppercase tracking-wide text-base-content/70">
+                TV series</h3>
+                <div class="divide-y divide-base-300">
+                    <TvLatestSeasonUpdate />
+                    <TvSeasonalUpdate />
+                    <TvNotificationsTrigger />
+                    <AutomatedBindingTrigger />
+                    <FeedSettlementTrigger />
+                    <FeedManagerEntry />
+                </div>
             </div>
-        </div>
         
-        <div class="card bg-base-200 shadow-sm">
-            <h3 class="m-0 px-5 py-3 border-b border-base-300 text-xs font-semibold uppercase tracking-wide text-base-content/70">Seasons</h3>
-            <div class="divide-y divide-base-300">
-                <FeaturedSeasonUpdate/>
+            <div class="card bg-base-200 shadow-sm">
+                <h3
+                    class="m-0 px-5 py-3 border-b border-base-300 text-xs font-semibold uppercase tracking-wide text-base-content/70">
+                    Seasons</h3>
+                    <div class="divide-y divide-base-300">
+                        <FeaturedSeasonUpdate />
+                    </div>
+                </div>
+        
             </div>
-        </div>
-        
-    </div>
-</section>
+        </section>

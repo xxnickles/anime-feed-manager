@@ -1,5 +1,5 @@
 #!/usr/bin/env -S dotnet run
-#:package Azure.Data.Tables@12.11.0
+#:package Azure.Data.Tables@12.13.0
 
 // Backfills the Season field on existing NotificationSent events in Azure Table Storage.
 //
