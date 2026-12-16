@@ -28,7 +28,7 @@ public static class UserCredentialRegistration
             .Bind(user => TryToCreate(user, passwordlessClient, cancellationToken));
     }
 
-    private static Task<Result<UserRegistrationResult, AuthError>> TryToCreate(
+    internal static Task<Result<UserRegistrationResult, AuthError>> TryToCreate(
         StoredUser storedUser,
         IPasswordlessClient passwordlessClient,
         CancellationToken cancellationToken

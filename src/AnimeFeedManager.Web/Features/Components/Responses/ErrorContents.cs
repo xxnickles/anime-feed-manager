@@ -64,7 +64,11 @@ internal static class ErrorContents
             AuthError.UserNotFound => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
                 TextBody("No account matches these details.")),
             AuthError.UserAlreadyExists => new ErrorContent(StatusCodes.Status409Conflict, ToastType.Warning,
-                TextBody("An account with this email already exists."))
+                TextBody("An account with this email already exists.")),
+            AuthError.RecoveryLinkInvalid => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
+                TextBody("This recovery link is invalid or has already been used.")),
+            AuthError.RecoveryLinkExpired => new ErrorContent(StatusCodes.Status410Gone, ToastType.Warning,
+                TextBody("This recovery link has expired."))
         };
     }
 
