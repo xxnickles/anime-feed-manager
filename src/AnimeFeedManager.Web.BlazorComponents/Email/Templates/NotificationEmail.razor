@@ -1,234 +1,101 @@
 @implements AnimeFeedManager.Web.BlazorComponents.IRenderableComponent<NotificationModel>
-@* Crayon-dark inline, crayon light via media query. Fluid-hybrid: no layout media queries (Gmail apps strip head styles). *@
+@using AnimeFeedManager.Web.BlazorComponents.Email.Shared
+@using static AnimeFeedManager.Web.BlazorComponents.Email.Shared.EmailPalette
 @if (ViewModel is not null)
 {
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        @* "light only" is the one value Gmail apps honour to skip recolouring; the actual palette is dark. *@
-        <meta name="color-scheme" content="light only">
-        <meta name="supported-color-schemes" content="light only">
-        <title>New episodes</title>
-        <style>
-            @@media (prefers-color-scheme: light) {
-                .afm-page { background-color: @Light.Page !important; color: @Light.Text !important; }
-                .afm-card { background-color: @Light.Card !important; }
-                .afm-strip { background-color: @Light.Strip !important; }
-                .afm-text { color: @Light.Text !important; }
-                .afm-muted { color: @Light.Muted !important; }
-                .afm-arrow { color: @Light.Arrow !important; }
-                .afm-red { background-color: @Light.Red !important; }
-                .afm-yellow { background-color: @Light.Yellow !important; }
-                .afm-btn2 { background-color: @Light.Button2 !important; color: @Light.OnButton2 !important; }
-                .afm-tip { background-color: @Light.Tip !important; }
-                .afm-tip-text { color: @Light.OnTip !important; }
-                .afm-sep { border-top-color: @Light.Hairline !important; }
-            }
+    <EmailDocument Title="New episodes" Preheader="@Preheader">
+        <EmailMasthead Heading="🎬 New Episodes" Subheading="@DateTime.Today.ToString("MMMM dd, yyyy")"/>
 
-            @* Outlook mobile dark mode recolours inline styles and tags elements with data-og*; re-pin the palette. *@
-            [data-ogsb] .afm-page, .afm-page[data-ogsb] { background-color: @Dark.Page !important; }
-            [data-ogsb] .afm-card { background-color: @Dark.Card !important; }
-            [data-ogsb] .afm-strip { background-color: @Dark.Strip !important; }
-            [data-ogsb] .afm-red, [data-ogab] .afm-red { background-color: @Dark.Red !important; }
-            [data-ogsb] .afm-yellow { background-color: @Dark.Yellow !important; }
-            [data-ogsb] .afm-btn2, [data-ogab] .afm-btn2 { background-color: @Dark.Button2 !important; }
-            [data-ogsb] .afm-tip { background-color: @Dark.Tip !important; }
-            [data-ogsc] .afm-text, [data-ogac] .afm-text { color: @Dark.Text !important; }
-            [data-ogsc] .afm-muted { color: @Dark.Muted !important; }
-            [data-ogsc] .afm-arrow { color: @Dark.Arrow !important; }
-            [data-ogsc] .afm-on-accent, [data-ogsc] .afm-red, [data-ogsc] .afm-yellow, [data-ogac] .afm-red { color: @OnAccent !important; }
-            [data-ogsc] .afm-btn2, [data-ogac] .afm-btn2 { color: @Dark.OnButton2 !important; }
-            [data-ogsc] .afm-tip-text { color: @Dark.OnTip !important; }
-        </style>
-    </head>
-    <body class="afm-page" style="margin:0; padding:0; background-color:@Dark.Page; color:@Dark.Text; font-family:@Sans; -webkit-text-size-adjust:100%;">
-
-    @* Inbox preview line; padded so clients don't pull body copy in after it. *@
-    <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; height:0; width:0;">
-        @ViewModel.TotalEpisodeCount new episode@(ViewModel.TotalEpisodeCount != 1 ? "s" : "") ready to grab.
-        &#8203;&#847;&zwnj;&nbsp;&#8203;&#847;&zwnj;&nbsp;&#8203;&#847;&zwnj;&nbsp;&#8203;&#847;&zwnj;&nbsp;
-    </div>
-
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="afm-page" style="background-color:@Dark.Page;">
+        @* Greeting *@
         <tr>
-            <td align="center" style="padding:16px 12px;">
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width:600px; margin:0 auto;">
+            <td style="padding:0 4px 20px;">
+                <p class="afm-text" style="margin:0; font-family:@Marker; font-size:17px; font-weight:700; color:@Dark.Text;">
+                    Hi @ViewModel.UserName,
+                </p>
+                <p class="afm-muted" style="margin:6px 0 0; font-size:14px; line-height:1.5; color:@Dark.Muted;">
+                    You have
+                    <strong class="afm-text" style="color:@Dark.Text;">@EpisodeCount</strong>
+                    waiting from your subscriptions.
+                </p>
+            </td>
+        </tr>
 
-                    @* Masthead *@
-                    <tr>
-                        <td style="padding:0 0 20px;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                <tr>
-                                    <td class="afm-red" style="background-color:@Dark.Red; border-radius:@Radius; padding:22px 20px; text-align:center;">
-                                        <h1 class="afm-on-accent" style="margin:0; font-family:@Marker; font-size:26px; font-weight:700; line-height:1.2; color:@OnAccent;">
-                                            🎬 New Episodes
-                                        </h1>
-                                        <p class="afm-on-accent" style="margin:6px 0 0; font-size:13px; font-weight:700; color:@OnAccent;">
-                                            @DateTime.Today.ToString("MMMM dd, yyyy")
-                                        </p>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
+        @* Series cards *@
+        @foreach (var anime in ViewModel.AnimeFeeds)
+        {
+            <tr>
+                <td style="padding:0 0 18px;">
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="afm-card" style="background-color:@Dark.Card; border-radius:@Radius;">
 
-                    @* Greeting *@
-                    <tr>
-                        <td style="padding:0 4px 20px;">
-                            <p class="afm-text" style="margin:0; font-family:@Marker; font-size:17px; font-weight:700; color:@Dark.Text;">
-                                Hi @ViewModel.UserName,
-                            </p>
-                            <p class="afm-muted" style="margin:6px 0 0; font-size:14px; line-height:1.5; color:@Dark.Muted;">
-                                You have
-                                <strong class="afm-text" style="color:@Dark.Text;">@ViewModel.TotalEpisodeCount new episode@(ViewModel.TotalEpisodeCount != 1 ? "s" : "")</strong>
-                                waiting from your subscriptions.
-                            </p>
-                        </td>
-                    </tr>
-
-                    @* Series cards *@
-                    @foreach (var anime in ViewModel.AnimeFeeds)
-                    {
+                        @* Series header doubles as the releases-page link *@
                         <tr>
-                            <td style="padding:0 0 18px;">
-                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="afm-card" style="background-color:@Dark.Card; border-radius:@Radius;">
-
-                                    @* Series header doubles as the releases-page link *@
-                                    <tr>
-                                        <td class="afm-strip" style="background-color:@Dark.Strip; border-radius:@RadiusTop;">
-                                            <a href="@anime.Url" class="afm-text"
-                                               style="display:block; padding:14px 16px; text-decoration:none; color:@Dark.Text;">
-                                                <span class="afm-text" style="font-family:@Marker; font-size:17px; font-weight:700; color:@Dark.Text;">
-                                                    @anime.Title
-                                                </span>
-                                                <span class="afm-arrow" style="color:@Dark.Arrow; font-weight:700;">&nbsp;&rarr;</span>
-                                                <span class="afm-muted" style="display:block; margin-top:3px; font-size:12px; font-weight:700; color:@Dark.Muted;">
-                                                    @anime.Episodes.Length episode@(anime.Episodes.Length != 1 ? "s" : "") &middot; all releases
-                                                </span>
-                                            </a>
-                                        </td>
-                                    </tr>
-
-                                    @{ var first = true; }
-                                    @foreach (var episode in anime.Episodes)
-                                    {
-                                        <tr>
-                                            <td class="@(first ? null : "afm-sep")" style="padding:14px 16px; @(first ? "" : $"border-top:1px dashed {Dark.Hairline};")">
-                                                <p style="margin:0 0 10px;">
-                                                    <span class="afm-red" style="display:inline-block; background-color:@Dark.Red; color:@OnAccent; border-radius:@RadiusSm; padding:3px 10px; font-size:12px; font-weight:700;">
-                                                        EP @episode.EpisodeNumber
-                                                    </span>
-                                                    @if (episode.IsNew)
-                                                    {
-                                                        <span class="afm-yellow" style="display:inline-block; margin-left:6px; background-color:@Dark.Yellow; color:@OnAccent; border-radius:@RadiusSm; padding:3px 9px; font-size:11px; font-weight:700;">
-                                                            NEW
-                                                        </span>
-                                                    }
-                                                </p>
-                                                @* inline-block buttons wrap on narrow screens without a media query *@
-                                                <a href="@episode.MagnetLink" class="afm-red"
-                                                   style="display:inline-block; margin:0 8px 8px 0; padding:12px 18px; background-color:@Dark.Red; color:@OnAccent; border-radius:@RadiusSm; font-size:14px; font-weight:700; line-height:18px; text-decoration:none; text-align:center;">
-                                                    🧲 Magnet
-                                                </a>
-                                                <a href="@episode.TorrentLink" class="afm-btn2"
-                                                   style="display:inline-block; margin:0 0 8px 0; padding:12px 18px; background-color:@Dark.Button2; color:@Dark.OnButton2; border-radius:@RadiusSm; font-size:14px; font-weight:700; line-height:18px; text-decoration:none; text-align:center;">
-                                                    📥 Torrent
-                                                </a>
-                                            </td>
-                                        </tr>
-                                        first = false;
-                                    }
-                                </table>
+                            <td class="afm-strip" style="background-color:@Dark.Strip; border-radius:@RadiusTop;">
+                                <a href="@anime.Url" class="afm-text"
+                                   style="display:block; padding:14px 16px; text-decoration:none; color:@Dark.Text;">
+                                    <span class="afm-text" style="font-family:@Marker; font-size:17px; font-weight:700; color:@Dark.Text;">
+                                        @anime.Title
+                                    </span>
+                                    <span class="afm-arrow" style="color:@Dark.Arrow; font-weight:700;">&nbsp;&rarr;</span>
+                                    <span class="afm-muted" style="display:block; margin-top:3px; font-size:12px; font-weight:700; color:@Dark.Muted;">
+                                        @anime.Episodes.Length episode@(anime.Episodes.Length != 1 ? "s" : "") &middot; all releases
+                                    </span>
+                                </a>
                             </td>
                         </tr>
-                    }
 
-                    @* Tip *@
+                        @{ var first = true; }
+                        @foreach (var episode in anime.Episodes)
+                        {
+                            <tr>
+                                <td class="@(first ? null : "afm-sep")" style="padding:14px 16px; @(first ? "" : $"border-top:1px dashed {Dark.Hairline};")">
+                                    <p style="margin:0 0 10px;">
+                                        <span class="afm-red" style="display:inline-block; background-color:@Dark.Red; color:@OnAccent; border-radius:@RadiusSm; padding:3px 10px; font-size:12px; font-weight:700;">
+                                            EP @episode.EpisodeNumber
+                                        </span>
+                                        @if (episode.IsNew)
+                                        {
+                                            <span class="afm-yellow" style="display:inline-block; margin-left:6px; background-color:@Dark.Yellow; color:@OnAccent; border-radius:@RadiusSm; padding:3px 9px; font-size:11px; font-weight:700;">
+                                                NEW
+                                            </span>
+                                        }
+                                    </p>
+                                    <EmailButton Href="@episode.MagnetLink" Text="🧲 Magnet"/>
+                                    <EmailButton Href="@episode.TorrentLink" Text="📥 Torrent" Variant="EmailButtonVariant.Secondary"/>
+                                </td>
+                            </tr>
+                            first = false;
+                        }
+                    </table>
+                </td>
+            </tr>
+        }
+
+        @* Tip *@
+        <tr>
+            <td style="padding:2px 0 20px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                     <tr>
-                        <td style="padding:2px 0 20px;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                <tr>
-                                    <td class="afm-tip" style="background-color:@Dark.Tip; border-radius:@Radius; padding:14px 16px;">
-                                        <p class="afm-tip-text" style="margin:0; font-size:13px; line-height:1.5; color:@Dark.OnTip;">
-                                            💡 <strong>Tip:</strong> Magnet opens straight in your torrent client. Torrent downloads the .torrent file first.
-                                        </p>
-                                    </td>
-                                </tr>
-                            </table>
+                        <td class="afm-tip" style="background-color:@Dark.Tip; border-radius:@Radius; padding:14px 16px;">
+                            <p class="afm-tip-text" style="margin:0; font-size:13px; line-height:1.5; color:@Dark.OnTip;">
+                                💡 <strong>Tip:</strong> Magnet opens straight in your torrent client. Torrent downloads the .torrent file first.
+                            </p>
                         </td>
                     </tr>
-
-                    @* Footer *@
-                    <tr>
-                        <td style="padding:0 8px; text-align:center;">
-                            <p class="afm-muted" style="margin:0; font-size:12px; line-height:1.5; color:@Dark.Muted;">
-                                You're receiving this because you subscribed to these series.
-                            </p>
-                            <p class="afm-muted" style="margin:8px 0 0; font-size:11px; color:@Dark.Muted;">
-                                Anime Feed Manager &copy; @DateTime.Today.Year
-                            </p>
-                        </td>
-                    </tr>
-
                 </table>
             </td>
         </tr>
-    </table>
-    </body>
-    </html>
+
+        <EmailFooter Reason="You're receiving this because you subscribed to these series."/>
+    </EmailDocument>
 }
 
 @code {
     [Parameter] public NotificationModel? ViewModel { get; set; }
 
-    // crayon-dark theme (app.css), written inline.
-    private static class Dark
-    {
-        public const string Page = "#1e1e22";
-        public const string Card = "#2a2a30";
-        public const string Strip = "#33333a";
-        public const string Text = "#fbf7ec";
-        public const string Muted = "#b0aba2";
-        public const string Arrow = "#ff6b5a";
-        public const string Red = "#ff6b5a";
-        public const string Yellow = "#ffe066";
-        public const string Button2 = "#3a3a42";
-        public const string OnButton2 = "#fbf7ec";
-        public const string Tip = "#1f3a52";
-        public const string OnTip = "#d9ecff";
-        public const string Hairline = "#40404a";
-    }
+    private string EpisodeCount =>
+        $"{ViewModel?.TotalEpisodeCount} new episode{(ViewModel?.TotalEpisodeCount != 1 ? "s" : "")}";
 
-    // crayon theme (app.css), applied by the prefers-color-scheme: light override.
-    private static class Light
-    {
-        public const string Page = "#fff6dc";
-        public const string Card = "#fffdf7";
-        public const string Strip = "#ffe9b8";
-        public const string Text = "#1b1b1b";
-        public const string Muted = "#5c5c5c";
-        public const string Arrow = "#e0402f";
-        public const string Red = "#ff4f3d";
-        public const string Yellow = "#ffd23f";
-        public const string Button2 = "#ffe9b8";
-        public const string OnButton2 = "#1b1b1b";
-        public const string Tip = "#a7d8ff";
-        public const string OnTip = "#1b1b1b";
-        public const string Hairline = "#ead6a0";
-    }
-
-    // Text on red/yellow in both palettes.
-    private const string OnAccent = "#1b1b1b";
-
-    // Unquoted so Blazor's attribute encoding doesn't turn quotes into entities for email sanitizers.
-    // Marker faces resolve per-OS; elsewhere headings fall through to sans-serif.
-    private const string Marker = "Marker Felt, Segoe Print, Chalkboard SE, ui-rounded, system-ui, sans-serif";
-    private const string Sans = "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif";
-    private const string Radius = "12px";
-    private const string RadiusTop = "12px 12px 0 0";
-    private const string RadiusSm = "8px";
+    private string Preheader => $"{EpisodeCount} ready to grab.";
 
     public static RenderFragment AsRenderFragment(NotificationModel viewModel) => builder =>
     {
@@ -236,5 +103,4 @@
         builder.AddAttribute(1, nameof(ViewModel), viewModel);
         builder.CloseComponent();
     };
-
 }

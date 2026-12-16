@@ -1,4 +1,5 @@
 using System.Text;
+using static AnimeFeedManager.Web.BlazorComponents.Email.Shared.EmailText;
 
 namespace AnimeFeedManager.Web.BlazorComponents.Email.Templates;
 
@@ -7,8 +8,6 @@ namespace AnimeFeedManager.Web.BlazorComponents.Email.Templates;
 /// </summary>
 public static class NotificationEmailText
 {
-    private const string Divider = "----------------------------------------";
-
     public static string Render(NotificationModel model)
     {
         var header = new[]
@@ -24,12 +23,7 @@ public static class NotificationEmailText
 
         var series = model.AnimeFeeds.Select(RenderSeries);
 
-        var footer = new[]
-        {
-            Divider,
-            "You're receiving this because you subscribed to these series.",
-            $"Anime Feed Manager (c) {DateTime.Today.Year}"
-        };
+        var footer = Footer("You're receiving this because you subscribed to these series.");
 
         return string.Join(Environment.NewLine, header.Concat(series).Concat(footer));
     }
