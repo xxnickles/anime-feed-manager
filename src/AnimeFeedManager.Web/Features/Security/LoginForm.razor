@@ -14,13 +14,16 @@
         <label class="label" for="email-input">
             <span class="label-text font-semibold">Email</span>
         </label>
+        @* The hint must stay a sibling after the validator input for daisyUI's ~ selector. *@
         <input
             id="email-input"
             data-passkey-alias-input
             required
             type="email"
             placeholder="you@example.com"
-            class="input input-bordered w-full"/>
+            class="input input-bordered validator w-full"
+            _="on invalid halt the event's default"/>
+        <p class="validator-hint hidden">Enter a valid email address</p>
 
         <div data-passkey-inline-error hidden class="label">
             <span class="label-text-alt text-error">Please check your email and try again</span>
@@ -68,14 +71,7 @@
 
     @if (Error is not null)
     {
-        <div class="alert alert-error mt-4" role="alert">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none"
-                 viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <span>@Error</span>
-        </div>
+        <FormAlert Message="Error" />
     }
 
     <p class="mt-2 text-sm text-base-content/70">New here? <NavLink class="link link-primary font-semibold" href="/register">Create an account</NavLink></p>
