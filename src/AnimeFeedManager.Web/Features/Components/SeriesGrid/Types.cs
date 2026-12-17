@@ -24,4 +24,15 @@ public static class GridFilterKeys
         Subscribed or Interested when isAuthenticated => requested,
         _ => All
     };
+
+    /// <summary>Display name of a key, as GridFilter labels its button.</summary>
+    public static string Label(string key) => key switch
+    {
+        Available => "Available",
+        Subscribed => "Subscribed",
+        Interested => "Interested",
+        Completed => "Completed",
+        NotAvailable => "Not Available",
+        _ => "All"
+    };
 }

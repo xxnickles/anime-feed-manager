@@ -3,27 +3,34 @@
     - data-filter on the root element drives CSS show/hide rules; server-rendered from the ?filter= query value.
     - Updated on filterChanged event dispatched by GridFilter, which also mirrors it into the URL
       (replaceState: no history entry per click; a history restore re-fetches the URL with its filter).
+    - data-filter-label names the active filter for GridSearch's status line.
+    gridUpdated is sent to the root after a filter change or a search pass; the status line and counters follow it.
 *@
 <div @attributes="AdditionalAttributes"
      id="main-grid"
      data-filter="@_active"
-     _="on filterChanged(filter) from body
+     data-filter-label="@GridFilterKeys.Label(_active)"
+     _="on filterChanged(filter, label) from body
           set @@data-filter to filter
+          set @@data-filter-label to label
           make a URL from window.location.href called url
           if filter is ''
             call url.searchParams.delete('filter')
           else
             call url.searchParams.set('filter', filter)
           end
-          call history.replaceState(history.state, '', url.href)">
+          call history.replaceState(history.state, '', url.href)
+          send gridUpdated to me">
+    @* Outside the card grid: a grid item's sticky range is its own row. top-16 clears the sticky #top-bar. *@
+    <div class="sticky top-16 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 md:px-10 py-2 bg-base-100/80 backdrop-blur-md">
+        <GridSearch Query="@Query" />
+        <GridFilter IsAuthenticated="IsAuthenticated" FilterCounters="FilterCounters" Active="@_active" />
+    </div>
     @* min() clamps the track floor to the container: a bare 420px minimum exceeds a phone
        viewport and pushes the grid into horizontal overflow, eating the gutter. *@
-    @* Cards are direct children: a swapped or removed card is a childList change, so GridFilter recounts. *@
+    @* Only cards are children: a swapped or removed card is a childList change, so GridSearch re-applies. *@
     <section class="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] justify-center auto-rows-min gap-4 px-4 md:px-10 py-2 md:py-4"
              _="on mutation of childList send cardsChanged to me">
-        <div class="col-span-full justify-self-start min-w-0 max-w-full mb-2">
-            <GridFilter IsAuthenticated="IsAuthenticated" FilterCounters="FilterCounters" Active="@_active" />
-        </div>
         @ChildContent
     </section>
 </div>
@@ -41,6 +48,8 @@
     [Parameter] public bool IsAuthenticated { get; set; }
 
     [Parameter] public string? Filter { get; set; }
+
+    [Parameter] public string? Query { get; set; }
 
     private string _active = GridFilterKeys.All;
 

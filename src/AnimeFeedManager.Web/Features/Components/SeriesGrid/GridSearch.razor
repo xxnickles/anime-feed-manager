@@ -1,0 +1,113 @@
+@* Title search for the series grid; matcher in wwwroot/scripts/fuzzy-match.js.
+   Each pass matches every card's data-titles: a miss sets [hidden] on its wrapper, a display-title hit is
+   highlighted in place, an alternative-title hit fills the card's reason line. Passes run on load, on input
+   and on cardsChanged (swapped cards), mirror the query into ?q= and end with gridUpdated on #main-grid,
+   which the status line and GridFilter's counters follow.
+   Status and query text go in through textContent: the query comes from the URL.
+   display:contents puts the search box and status line in the toolbar's own flex row. *@
+<div class="contents"
+     _="on applySearch or input or cardsChanged from #main-grid
+          set query to (the first <input/> in me).value
+          repeat for card in <.card-filter-wrapper/> in #main-grid
+            set titles to (card's @@data-titles) as JSON
+            set found to fuzzyMatch(query, titles)
+            set heading to the first <.card-title/> in card
+            set reason to the first <.match-reason/> in card
+            if found is null
+              add @@hidden to card
+            else
+              remove @@hidden from card
+              if found.index is 0
+                call highlightMatch(heading, titles[0], found.ranges)
+                add @@hidden to reason
+              else
+                call highlightMatch(heading, titles[0], [])
+                set labels to (card's @@data-title-labels) as JSON
+                set chip to the first <.match-label/> in reason
+                set chip.textContent to labels[found.index]
+                set altTitle to the first <.match-title/> in reason
+                call highlightMatch(altTitle, titles[found.index], found.ranges)
+                remove @@hidden from reason
+              end
+            end
+          end
+          set trimmed to query.trim()
+          set clear to the first <button[data-search-clear]/> in me
+          set hint to the first <kbd[data-search-hint]/> in me
+          make a URL from window.location.href called url
+          if trimmed is ''
+            call url.searchParams.delete('q')
+            add @@hidden to clear
+            remove @@hidden from hint
+          else
+            call url.searchParams.set('q', trimmed)
+            remove @@hidden from clear
+            add @@hidden to hint
+          end
+          call history.replaceState(history.state, '', url.href)
+          send gridUpdated to #main-grid
+        end
+
+        on gridUpdated from #main-grid
+          set grid to #main-grid
+          set key to grid's @@data-filter
+          set selector to '.card-filter-wrapper'
+          if key is not ''
+            set selector to selector + '[data-' + key + '=true]'
+          end
+          set inScope to grid.querySelectorAll(selector).length
+          set visible to grid.querySelectorAll(selector + ':not([hidden])').length
+          set trimmed to (the first <input/> in me).value.trim()
+          set label to grid's @@data-filter-label
+          set status to the first <p[data-search-status]/> in me
+          if trimmed is ''
+            set status.textContent to label + ' · ' + inScope + ' series'
+          else
+            set status.textContent to visible + ' of ' + inScope + ' in ' + label + ' match “' + trimmed + '”'
+          end
+        end
+
+        on keydown[key is 'Escape']
+          set box to the first <input/> in me
+          set box.value to ''
+          send applySearch to me
+        end
+
+        on keydown[key is 'Enter']
+          call (the first <input/> in me).blur()
+        end
+
+        on keydown[key is '/'] from body
+          if event.ctrlKey or event.metaKey or event.altKey exit end
+          if target.closest('input, textarea, select, [contenteditable]') exit end
+          halt the event's default
+          call (the first <input/> in me).focus()
+        end
+
+        init send applySearch to me">
+    <label class="input w-full md:max-w-sm flex-[1_1_18rem]">
+        <svg aria-hidden="true" class="size-4 shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input type="search" name="q" value="@Query" placeholder="Search titles" aria-label="Search titles"
+               autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+               class="grow min-w-0 text-base md:text-sm [&::-webkit-search-cancel-button]:appearance-none"/>
+        <kbd class="kbd kbd-sm max-md:hidden" data-search-hint>/</kbd>
+        <button type="button" class="btn btn-ghost btn-sm btn-square -me-2" aria-label="Clear search" hidden data-search-clear
+                _="on click
+                     set box to the previous <input/>
+                     set box.value to ''
+                     call box.focus()
+                     send input to box">
+            <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6 6 18"/>
+            </svg>
+        </button>
+    </label>
+    <p class="order-last basis-full min-h-4 text-xs text-base-content/70" aria-live="polite" data-search-status></p>
+</div>
+
+@code {
+    [Parameter] public string? Query { get; set; }
+}
