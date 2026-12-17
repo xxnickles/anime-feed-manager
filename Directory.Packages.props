@@ -48,11 +48,11 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <!-- Third-party packages -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Passwordless.AspNetCore" Version="2.0.0" />
-    <PackageVersion Include="Raffinert.FuzzySharp" Version="7.0.1" />
+    <PackageVersion Include="Raffinert.FuzzySharp" Version="7.0.2" />
     <PackageVersion Include="WireMock.Net" Version="2.36.0" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
