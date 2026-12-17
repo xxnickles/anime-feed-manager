@@ -1,25 +1,20 @@
 name: AMF Blazor Web
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/AnimeFeedManager.Web/**'
-      - 'src/AnimeFeedManager.Web.BlazorComponents/**'
-      - 'src/AnimeFeedManager.Features/**'
-      - 'src/AnimeFeedManager.Shared/**'
-      - 'src/AnimeFeedManager.Services.Shared/**'
-      - 'Directory.Packages.props'
-      - 'Directory.Build.props'
-      - '!src/**/*.md'
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
 
 permissions:
   id-token: write
   contents: read
 
 env:
-  RESOURCE_GROUP: amf-rg
   DOTNET_VERSION: '11.0.x'
   APP_PATH: './src/AnimeFeedManager.Web'
 
@@ -56,12 +51,6 @@ jobs:
       - name: Build
         run: dotnet build ${{ env.APP_PATH }} -c Release --no-restore
 
-      - name: Test
-        run: |
-          dotnet test tests/AnimeFeedManager.Features.Tests -c Release --verbosity normal
-          dotnet test tests/AnimeFeedManager.Shared.Tests -c Release --verbosity normal
-          dotnet test tests/AnimeFeedManager.Web.BlazorComponents.Tests -c Release --verbosity normal
-
       - name: Publish
         run: dotnet publish ${{ env.APP_PATH }} -c Release -o ./output -p:BuildNumber=${{ github.run_number }} -p:BuildDate=$(date -u +%F)
 
@@ -74,14 +63,7 @@ jobs:
 
       - name: Get Web App Name
         id: getname
-        uses: azure/bicep-deploy@v2.5.0
-        with:
-          type: deployment
-          operation: create
-          scope: resourceGroup
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          resource-group-name: ${{ env.RESOURCE_GROUP }}
-          template-file: ./deployment/main-blazor.bicep
+        run: echo "webAppName=$(jq -r .webAppName deployment/modules/shared-variables.json)" >> "$GITHUB_OUTPUT"
 
       - name: Deploy to Azure App Service
         uses: azure/webapps-deploy@v3.0.8
