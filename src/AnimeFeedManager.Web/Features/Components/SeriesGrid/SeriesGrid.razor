@@ -1,3 +1,5 @@
+@using AnimeFeedManager.Web.Features.Layout
+@using Microsoft.AspNetCore.Components.Sections
 @*
     Filter state:
     - data-filter on the root element drives CSS show/hide rules; server-rendered from the ?filter= query value.
@@ -21,11 +23,14 @@
           end
           call history.replaceState(history.state, '', url.href)
           send gridUpdated to me">
-    @* Outside the card grid: a grid item's sticky range is its own row. top-16 clears the sticky #top-bar. *@
-    <div class="sticky top-16 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 md:px-10 py-2 bg-base-100/80 backdrop-blur-md">
-        <GridSearch Query="@Query" />
-        <GridFilter IsAuthenticated="IsAuthenticated" FilterCounters="FilterCounters" Active="@_active" />
-    </div>
+    @* Rendered into the sticky top bar, sharing its blur; no background of its own (see NavBar).
+       Padding matches #main-content + the card section so it lines up with the cards. *@
+    <SectionContent SectionName="@NavBar.ToolbarSection">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-8 md:px-18 pb-2">
+            <GridSearch Query="@Query" />
+            <GridFilter IsAuthenticated="IsAuthenticated" FilterCounters="FilterCounters" Active="@_active" />
+        </div>
+    </SectionContent>
     @* min() clamps the track floor to the container: a bare 420px minimum exceeds a phone
        viewport and pushes the grid into horizontal overflow, eating the gutter. *@
     @* Only cards are children: a swapped or removed card is a childList change, so GridSearch re-applies. *@

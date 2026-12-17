@@ -219,6 +219,12 @@ daisy-htmx-alerts {
     animation: none;
 }
 
+/* #top-bar's height follows its page toolbar (NavBar.ToolbarSection). Uncross-faded, a taller old
+   snapshot would show below the new bar until the main-content transition ends. */
+::view-transition-old(top-bar) {
+    opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     ::view-transition-old(main-content) {
         animation-duration: 150ms;
