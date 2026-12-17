@@ -1,0 +1,23 @@
+<li>
+    @* Active classes carry ! to beat the base tile's background, border and text utilities. *@
+    <NavLink href="@Href" Match="@Match"
+             ActiveClass="border-primary/45! bg-primary/15! text-primary! font-semibold"
+             class="flex min-h-13 items-center gap-2.5 rounded-xl border border-base-content/10 bg-base-content/5 px-3 text-[13px] text-base-content hover:bg-base-content/10 lg:min-h-10"
+             hx-swap="outerHTML swap:300ms">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+             stroke="currentColor" class="size-5 shrink-0" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="@IconPath"/>
+        </svg>
+        <span class="truncate">@Label</span>
+    </NavLink>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    /// <summary>Path data of a 24×24 outline icon.</summary>
+    [Parameter, EditorRequired] public string IconPath { get; set; } = string.Empty;
+
+    [Parameter] public NavLinkMatch Match { get; set; } = NavLinkMatch.Prefix;
+}

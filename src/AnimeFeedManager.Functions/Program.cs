@@ -23,6 +23,7 @@ builder.AddServiceDefaults(
     Telemetry.TvSubscriptionsFeedSource,
     Telemetry.TvSubscriptionsManagementSource,
     Telemetry.TvFeedManagerSource,
+    Telemetry.UserRecoverySource,
     Telemetry.MessagingSource);
 
 builder.Services.AddOpenTelemetry()

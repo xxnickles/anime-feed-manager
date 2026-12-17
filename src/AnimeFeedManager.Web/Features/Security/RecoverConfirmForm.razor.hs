@@ -32,6 +32,9 @@ on registerPasskey(token) from me
   end
 end
 
-on click from <button[data-passkey-retry-reload]/> in me
-  call window.location.reload()
+-- The recovery link is spent by now; retry reuses the register token rather than reloading the page.
+on click from <button[data-passkey-retry]/> in me
+  add @hidden to the first <div[data-passkey-error]/> in me
+  remove @hidden from the first <div[data-passkey-loading]/> in me
+  send registerPasskey(token: my @data-passkey-token) to me
 end

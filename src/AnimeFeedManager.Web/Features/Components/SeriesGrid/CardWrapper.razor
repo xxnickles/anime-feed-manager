@@ -1,11 +1,27 @@
-@* Wrapper component for card filtering *@
-<div class="card-filter-wrapper" @attributes="GetDataAttributes()">
+@using System.Text.Json
+@using AnimeFeedManager.Features.Tv.Library.Storage
+@* Wrapper component for card filtering and search.
+   data-titles: display title first, then alternative titles; data-title-labels: each one's label, aligned. *@
+<div class="card-filter-wrapper" data-titles="@_titles" data-title-labels="@_labels" @attributes="GetDataAttributes()">
     @ChildContent
 </div>
 
 @code {
     [Parameter, EditorRequired] public Dictionary<string, bool> FilterAttributes { get; set; } = [];
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public ImmutableArray<LabelledTitle> AlternativeTitles { get; set; } = [];
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    private string _titles = "[]";
+    private string _labels = "[]";
+
+    protected override void OnParametersSet()
+    {
+        string[] titles = [Title, .. AlternativeTitles.Select(title => title.Title)];
+        string[] labels = [string.Empty, .. AlternativeTitles.Select(title => title.Label)];
+        _titles = JsonSerializer.Serialize(titles, SeriesGridJsonContext.Default.StringArray);
+        _labels = JsonSerializer.Serialize(labels, SeriesGridJsonContext.Default.StringArray);
+    }
 
     private Dictionary<string, object> GetDataAttributes() =>
         FilterAttributes.ToDictionary(

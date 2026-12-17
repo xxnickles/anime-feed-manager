@@ -1,0 +1,155 @@
+name: AMF Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'deployment/**'
+      - 'src/AnimeFeedManager.Web/**'
+      - 'src/AnimeFeedManager.Web.BlazorComponents/**'
+      - 'src/AnimeFeedManager.Functions/**'
+      - 'src/AnimeFeedManager.Features/**'
+      - 'src/AnimeFeedManager.Shared/**'
+      - 'src/AnimeFeedManager.Services.Shared/**'
+      - 'Directory.Packages.props'
+      - 'Directory.Build.props'
+      - '.github/workflows/amf-infrastructure.yml'
+      - '.github/workflows/amf-blazor.yml'
+      - '.github/workflows/amf-functions.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+    inputs:
+      infra:
+        description: Deploy infrastructure
+        type: boolean
+        default: false
+      blazor:
+        description: Deploy Blazor Web
+        type: boolean
+        default: false
+      functions:
+        description: Deploy Functions
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  DOTNET_VERSION: '11.0.x'
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      # Dispatch: checkbox value; push: path filter (an unticked box falls through to the skipped step's empty output)
+      infra: ${{ inputs.infra || steps.filter.outputs.infra }}
+      blazor: ${{ inputs.blazor || steps.filter.outputs.blazor }}
+      functions: ${{ inputs.functions || steps.filter.outputs.functions }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'push'
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Detect changed components
+        id: filter
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          base: ${{ github.ref }}
+          predicate-quantifier: some-with-excludes
+          filters: |
+            infra:
+              - 'deployment/**'
+              - '.github/workflows/amf-infrastructure.yml'
+              - '!**/*.md'
+            blazor:
+              - 'src/AnimeFeedManager.Web/**'
+              - 'src/AnimeFeedManager.Web.BlazorComponents/**'
+              - 'src/AnimeFeedManager.Features/**'
+              - 'src/AnimeFeedManager.Shared/**'
+              - 'src/AnimeFeedManager.Services.Shared/**'
+              - 'Directory.Packages.props'
+              - 'Directory.Build.props'
+              - 'deployment/modules/shared-variables.json'
+              - '.github/workflows/amf-blazor.yml'
+              - '!**/*.md'
+            functions:
+              - 'src/AnimeFeedManager.Functions/**'
+              - 'src/AnimeFeedManager.Features/**'
+              - 'src/AnimeFeedManager.Shared/**'
+              - 'src/AnimeFeedManager.Services.Shared/**'
+              - 'src/AnimeFeedManager.Web.BlazorComponents/**'
+              - 'Directory.Packages.props'
+              - 'Directory.Build.props'
+              - 'deployment/modules/shared-variables.json'
+              - '.github/workflows/amf-functions.yml'
+              - '!**/*.md'
+
+  tests:
+    needs: changes
+    if: needs.changes.outputs.blazor == 'true' || needs.changes.outputs.functions == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Test
+        run: |
+          dotnet test tests/AnimeFeedManager.Features.Tests -c Release --verbosity normal
+          dotnet test tests/AnimeFeedManager.Shared.Tests -c Release --verbosity normal
+          dotnet test tests/AnimeFeedManager.Web.BlazorComponents.Tests -c Release --verbosity normal
+
+  infra:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/amf-infrastructure.yml
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      PASSWORDLESS_API_SECRET: ${{ secrets.PASSWORDLESS_API_SECRET }}
+      ADMIN_USER_ID: ${{ secrets.ADMIN_USER_ID }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+
+  # !failure(): runs when infra/tests succeeded or were skipped, not when either failed
+  blazor:
+    needs: [changes, infra, tests]
+    if: ${{ !cancelled() && !failure() && needs.changes.outputs.blazor == 'true' }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/amf-blazor.yml
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  functions:
+    needs: [changes, infra, tests]
+    if: ${{ !cancelled() && !failure() && needs.changes.outputs.functions == 'true' }}
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/amf-functions.yml
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

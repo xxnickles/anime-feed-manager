@@ -3,6 +3,7 @@ using AnimeFeedManager.Features.Scrapping;
 using AnimeFeedManager.Features.Tv.Subscriptions.Management;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
+using AnimeFeedManager.Features.User.Recovery;
 using AnimeFeedManager.Web.BlazorComponents.Toast;
 using AnimeFeedManager.Web.Features.Tv.Endpoints;
 using static AnimeFeedManager.Web.Features.Components.Responses.Notifications;
@@ -64,7 +65,13 @@ internal static class ErrorContents
             AuthError.UserNotFound => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
                 TextBody("No account matches these details.")),
             AuthError.UserAlreadyExists => new ErrorContent(StatusCodes.Status409Conflict, ToastType.Warning,
-                TextBody("An account with this email already exists."))
+                TextBody("An account with this email already exists.")),
+            AuthError.RecoveryLinkInvalid => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
+                TextBody("This recovery link is invalid or has already been used.")),
+            AuthError.RecoveryLinkExpired => new ErrorContent(StatusCodes.Status410Gone, ToastType.Warning,
+                TextBody("This recovery link has expired.")),
+            AuthError.RecoveryRateLimited => new ErrorContent(StatusCodes.Status429TooManyRequests, ToastType.Warning,
+                TextBody("Too many recovery requests. Try again in a few minutes."))
         };
     }
 
@@ -119,11 +126,20 @@ internal static class ErrorContents
         };
     }
 
-    extension(AddCredentialError error)
+    extension(RequestRecoveryLinkError error)
     {
         internal ErrorContent ToContent() => error switch
         {
             ValidationError validation => validation.ToContent(),
+            AuthError auth => auth.ToContent(),
+            DeliveryError delivery => delivery.ToContent()
+        };
+    }
+
+    extension(RecoveryLinkError error)
+    {
+        internal ErrorContent ToContent() => error switch
+        {
             StorageError storage => storage.ToContent(),
             AuthError auth => auth.ToContent()
         };

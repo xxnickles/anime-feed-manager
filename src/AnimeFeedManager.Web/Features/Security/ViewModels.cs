@@ -23,12 +23,22 @@ public sealed class RegisterViewModel
     public string? UserId { get; set; }
 }
 
-
-public sealed class AddCredentialsViewModel
+public sealed class RecoverRequestViewModel
 {
+    [Required(ErrorMessage = "Please provide an Email", AllowEmptyStrings = false)]
+    public string Email { get; set; } = string.Empty;
+}
 
-    [Required(ErrorMessage = "Please provide an Id", AllowEmptyStrings = false)]
-    public string Id { get; set; } = string.Empty;
+public sealed class RecoverConfirmViewModel
+{
+    [Required(AllowEmptyStrings = false)]
+    public string Token { get; set; } = string.Empty;
 
-    public string? Token { get; set; }
+    /// <summary>Passwordless register token, set once the recovery link is consumed.</summary>
+    public string? RegisterToken { get; set; }
+}
+
+public sealed class RemovePasskeysViewModel
+{
+    public string[] CredentialIds { get; set; } = [];
 }

@@ -1,0 +1,65 @@
+@using AnimeFeedManager.Features.User.Passkeys
+
+<form id="passkey-list"
+      hx-post="@RemoveRoute"
+      hx-target="#passkey-list"
+      hx-swap="outerHTML"
+      hx-indicator="#passkey-remove-loader"
+      hx-confirm="Remove the selected passkeys? They will no longer sign you in to this site.">
+    <ul class="list bg-base-100 rounded-box shadow-sm">
+        @foreach (var passkey in Ordered)
+        {
+            <li class="list-row items-center">
+                <input type="checkbox"
+                       class="checkbox checkbox-sm"
+                       name="@nameof(RemovePasskeysViewModel.CredentialIds)"
+                       value="@passkey.Id.Encode()"
+                       disabled="@IsCurrent(passkey)"
+                       aria-label="@($"Select {Label(passkey)}")"/>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-semibold">@Label(passkey)</span>
+                        @if (IsCurrent(passkey))
+                        {
+                            <span class="badge badge-sm badge-soft badge-primary">Current session</span>
+                        }
+                    </div>
+                    <p class="text-xs text-base-content/60">
+                        Added @passkey.CreatedAt.ToString("MMM d, yyyy") · Last used @passkey.LastUsedAt.ToString("MMM d, yyyy")
+                    </p>
+                </div>
+            </li>
+        }
+    </ul>
+
+    <div class="mt-4 flex items-center gap-3">
+        <button type="submit" class="btn btn-error btn-sm" disabled="@(!HasRemovable)">
+            Remove selected
+        </button>
+        <span id="passkey-remove-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+    </div>
+</form>
+
+@code {
+    public const string RemoveRoute = "/user-passkeys/remove";
+
+    [Parameter, EditorRequired] public ImmutableArray<Passkey> Passkeys { get; set; } = [];
+    [Parameter, EditorRequired] public CredentialId? CurrentCredential { get; set; }
+
+    private IEnumerable<Passkey> Ordered => Passkeys.OrderByDescending(passkey => passkey.LastUsedAt);
+
+    private bool HasRemovable => Passkeys.Any(passkey => !IsCurrent(passkey));
+
+    private bool IsCurrent(Passkey passkey) => passkey.Id.Equals(CurrentCredential);
+
+    private static string Label(Passkey passkey) =>
+        passkey.Nickname ?? (string.IsNullOrWhiteSpace(passkey.Device) ? "Passkey" : passkey.Device);
+
+    public static RenderFragment AsRenderFragment(ImmutableArray<Passkey> passkeys, CredentialId currentCredential) => builder =>
+    {
+        builder.OpenComponent<PasskeyList>(0);
+        builder.AddAttribute(1, nameof(Passkeys), passkeys);
+        builder.AddAttribute(2, nameof(CurrentCredential), currentCredential);
+        builder.CloseComponent();
+    };
+}

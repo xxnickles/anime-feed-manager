@@ -31,6 +31,9 @@ param automatedBindingSchedule string = '0 20 5 * * *'
 @description('Cron schedule for nyaa feed settlement (NCrontab 6-field format)')
 param feedSettlementSchedule string = '0 40 6 * * *'
 
+@description('Cron schedule for expired recovery link cleanup (NCrontab 6-field format)')
+param recoveryLinkCleanupSchedule string = '0 0 7 * * *'
+
 @description('Custom hostname for the web app (DNS must already point at it); empty keeps the default hostname only')
 param customHostName string = ''
 
@@ -60,6 +63,7 @@ module functions 'modules/functions.bicep' = {
     scrapingSchedule: scrapingSchedule
     automatedBindingSchedule: automatedBindingSchedule
     feedSettlementSchedule: feedSettlementSchedule
+    recoveryLinkCleanupSchedule: recoveryLinkCleanupSchedule
     webAppUrl: webAppUrl
   }
 }

@@ -107,6 +107,76 @@ namespace AnimeFeedManager.Features.Tests.Tv.Library.Storage
 
         #endregion
 
+        #region ForSearch Tests
+
+        [Fact]
+        public void Should_Label_Titles_In_Display_Order()
+        {
+            var titles = new AlternativeTitlesData(
+                Romaji: "Jujutsu Kaisen",
+                English: "Jujutsu Kaisen: Sorcery Fight",
+                Native: "呪術廻戦",
+                Synonyms: ["Sorcery Fight", "JJK Season 1"],
+                Abbreviation: "JJK");
+
+            Assert.Equal(
+            [
+                new LabelledTitle("English", "Jujutsu Kaisen: Sorcery Fight"),
+                new LabelledTitle("Also known as", "Sorcery Fight"),
+                new LabelledTitle("Also known as", "JJK Season 1"),
+                new LabelledTitle("Abbreviation", "JJK"),
+                new LabelledTitle("Japanese", "呪術廻戦")
+            ], titles.ForSearch("Jujutsu Kaisen"));
+        }
+
+        [Fact]
+        public void Should_Leave_Out_Romaji_Even_When_It_Differs_From_The_Display_Title()
+        {
+            var titles = new AlternativeTitlesData(Romaji: "Sousou no Frieren");
+
+            Assert.Empty(titles.ForSearch("Frieren"));
+        }
+
+        [Fact]
+        public void Should_Drop_Titles_Repeating_The_Display_Title_Ignoring_Case()
+        {
+            var titles = new AlternativeTitlesData(
+                English: "SPY x FAMILY",
+                Synonyms: ["Spy x Family ", "Spy Family"]);
+
+            Assert.Equal([new LabelledTitle("Also known as", "Spy Family")], titles.ForSearch("Spy x Family"));
+        }
+
+        [Fact]
+        public void Should_Keep_The_First_Label_When_Slots_Repeat_A_Title()
+        {
+            var titles = new AlternativeTitlesData(
+                English: "Delicious in Dungeon",
+                Synonyms: ["delicious in dungeon"]);
+
+            Assert.Equal([new LabelledTitle("English", "Delicious in Dungeon")], titles.ForSearch("Dungeon Meshi"));
+        }
+
+        [Fact]
+        public void Should_Drop_Blank_Slots_And_Trim_The_Rest()
+        {
+            var titles = new AlternativeTitlesData(
+                English: "  ",
+                Native: " 葬送のフリーレン ",
+                Synonyms: ["", "   "],
+                Abbreviation: "");
+
+            Assert.Equal([new LabelledTitle("Japanese", "葬送のフリーレン")], titles.ForSearch("Sousou no Frieren"));
+        }
+
+        [Fact]
+        public void Should_Return_Empty_When_There_Are_No_Alternative_Titles()
+        {
+            Assert.Empty(AlternativeTitlesData.Empty.ForSearch("Sousou no Frieren"));
+        }
+
+        #endregion
+
         #region ToStoredString Tests
 
         [Fact]

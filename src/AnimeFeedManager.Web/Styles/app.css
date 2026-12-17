@@ -4,6 +4,7 @@
 @source "../../AnimeFeedManager.Web.BlazorComponents";
 /* Event payloads render toast markup (AsNotificationComponent). */
 @source "../../AnimeFeedManager.Features/**/Events/*.cs";
+@source not "../Tests";
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
@@ -216,6 +217,12 @@ daisy-htmx-alerts {
 ::view-transition-old(.vt-none),
 ::view-transition-new(.vt-none) {
     animation: none;
+}
+
+/* #top-bar's height follows its page toolbar (NavBar.ToolbarSection). Uncross-faded, a taller old
+   snapshot would show below the new bar until the main-content transition ends. */
+::view-transition-old(top-bar) {
+    opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {

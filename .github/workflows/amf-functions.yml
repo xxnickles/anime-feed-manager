@@ -1,24 +1,20 @@
 name: AMF Functions
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/AnimeFeedManager.Functions/**'
-      - 'src/AnimeFeedManager.Features/**'
-      - 'src/AnimeFeedManager.Shared/**'
-      - 'src/AnimeFeedManager.Services.Shared/**'
-      - 'src/AnimeFeedManager.Web.BlazorComponents/**'
-      - 'Directory.Packages.props'
-      - '!src/**/*.md'
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
 
 permissions:
   id-token: write
   contents: read
 
 env:
-  RESOURCE_GROUP: amf-rg
   DOTNET_VERSION: '11.0.x'
 
 jobs:
@@ -41,14 +37,8 @@ jobs:
       - name: Build
         run: dotnet build src/AnimeFeedManager.Functions -c Release --no-restore
 
-      - name: Test
-        run: |
-          dotnet test tests/AnimeFeedManager.Features.Tests -c Release --verbosity normal
-          dotnet test tests/AnimeFeedManager.Shared.Tests -c Release --verbosity normal
-          dotnet test tests/AnimeFeedManager.Web.BlazorComponents.Tests -c Release --verbosity normal
-
       - name: Publish
-        run: dotnet publish src/AnimeFeedManager.Functions -c Release -o ./output -p:BuildNumber=${{ github.run_number }} -p:BuildDate=$(date -u +%F)
+        run: dotnet publish src/AnimeFeedManager.Functions -c Release -o ./output -p:BuildNumber=${{ github.run_number }} -p:BuildDate="$(date -u +%F)"
 
       - name: Azure Login (OIDC)
         uses: azure/login@v3.1.0
@@ -59,14 +49,7 @@ jobs:
 
       - name: Get Function App Name
         id: getname
-        uses: azure/bicep-deploy@v2.5.0
-        with:
-          type: deployment
-          operation: create
-          scope: resourceGroup
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          resource-group-name: ${{ env.RESOURCE_GROUP }}
-          template-file: ./deployment/main-functions.bicep
+        run: echo "functionAppName=$(jq -r .functionAppName deployment/modules/shared-variables.json)" >> "$GITHUB_OUTPUT"
 
       - name: Deploy to Azure Functions (Flex Consumption)
         uses: azure/functions-action@v1.5.7

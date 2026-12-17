@@ -1,0 +1,84 @@
+@using AnimeFeedManager.Features.User.Recovery
+
+@if (Sent)
+{
+    <div id="recover-request-form" class="card-body">
+        <div>
+            <h1 class="text-xl font-semibold">Check your inbox</h1>
+            <p class="mt-1 text-sm text-base-content/70">
+                If an account exists for that address, we've sent a link to add a new passkey.
+                It's valid for @((int)PasskeyRecovery.LinkLifetime.TotalMinutes) minutes and works once.
+            </p>
+        </div>
+        <p class="mt-4 text-sm text-base-content/70">
+            Nothing arrived? Check your spam folder, or <a class="link link-primary font-semibold" href="/recover">request another link</a>.
+        </p>
+    </div>
+}
+else
+{
+    <EditForm id="recover-request-form"
+              Model="Model"
+              hx-post="/recover"
+              hx-swap="outerHTML"
+              hx-indicator="#recover-request-loader"
+              class="card-body">
+
+        <div>
+            <h1 class="text-xl font-semibold">Recover access</h1>
+            <p class="mt-1 text-sm text-base-content/70">Enter the email you registered with and we'll send you a link to add a new passkey.</p>
+        </div>
+
+        <fieldset class="form-control mt-4">
+            <label class="label" for="recover-email-input">
+                <span class="label-text font-semibold">Email</span>
+            </label>
+            @* The hint must stay a sibling after the validator input for daisyUI's ~ selector. *@
+            <InputText
+                id="recover-email-input"
+                name="@nameof(Model.Email)"
+                @bind-Value="Model.Email"
+                required
+                type="email"
+                placeholder="you@example.com"
+                class="@($"input input-bordered validator w-full {(Error is not null ? "input-error" : "")}")"
+                _="on invalid halt the event's default"/>
+            <p class="validator-hint hidden">Enter a valid email address</p>
+        </fieldset>
+
+        <fieldset class="form-control mt-6">
+            <button type="submit" class="btn btn-primary">
+                Send recovery link
+            </button>
+            <span id="recover-request-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
+        </fieldset>
+
+        @if (Error is not null)
+        {
+            <FormAlert Message="Error" />
+        }
+
+        <p class="mt-2 text-sm text-base-content/70">Remembered it? <NavLink class="link link-primary font-semibold" href="/login">Sign in</NavLink></p>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public RecoverRequestViewModel Model { get; set; } = new();
+    [Parameter] public RenderFragment? Error { get; set; }
+    [Parameter] public bool Sent { get; set; }
+
+    private static RenderFragment AsRenderFragment(RecoverRequestViewModel model, RenderFragment? error, bool sent) => builder =>
+    {
+        builder.OpenComponent<RecoverRequestForm>(0);
+        builder.AddAttribute(1, nameof(Model), model);
+        builder.AddAttribute(2, nameof(Error), error);
+        builder.AddAttribute(3, nameof(Sent), sent);
+        builder.CloseComponent();
+    };
+
+    public static RenderFragment ErrorFragment(RecoverRequestViewModel model, RenderFragment error) =>
+        AsRenderFragment(model, error, false);
+
+    public static RenderFragment SentFragment() =>
+        AsRenderFragment(new RecoverRequestViewModel(), null, true);
+}

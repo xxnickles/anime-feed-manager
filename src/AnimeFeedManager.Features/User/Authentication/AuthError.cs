@@ -21,9 +21,24 @@ public closed record AuthError(string Message) : DomainError(Message)
     /// <summary>Passwordless rejected the sign-in token.</summary>
     public sealed record UserNotVerified() : AuthError("User not found");
 
-    public sealed record UnusableVerification() : AuthError("Passwordless verified the sign-in token without a user id");
+    public sealed record UnusableVerification() : AuthError("Passwordless verified the sign-in token without a user id or credential id");
 
     public sealed record UserNotFound() : AuthError("User doesn't exist in the system");
 
     public sealed record UserAlreadyExists(Email Email) : AuthError($"Email '{Email}' already exist in the system");
+
+    public sealed record RecoveryLinkInvalid() : AuthError("Recovery link is invalid or has already been used")
+    {
+        public override Action<ILogger> LogAction() => logger => logger.LogWarning("{domain_error.message}", Message);
+    }
+
+    public sealed record RecoveryLinkExpired() : AuthError("Recovery link has expired")
+    {
+        public override Action<ILogger> LogAction() => logger => logger.LogWarning("{domain_error.message}", Message);
+    }
+
+    public sealed record RecoveryRateLimited() : AuthError("Recovery requests are rate limited")
+    {
+        public override Action<ILogger> LogAction() => logger => logger.LogWarning("{domain_error.message}", Message);
+    }
 }

@@ -1,12 +1,22 @@
 name: AMF Infrastructure
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'deployment/**'
-      - '!deployment/**/*.md'
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
+      SMTP_PASSWORD:
+        required: true
+      PASSWORDLESS_API_SECRET:
+        required: true
+      ADMIN_USER_ID:
+        required: true
+      ADMIN_EMAIL:
+        required: true
 
 permissions:
   id-token: write
@@ -57,6 +67,7 @@ jobs:
             scrapingSchedule: "0 0 4 * * 6"
             automatedBindingSchedule: "0 20 5 * * *"
             feedSettlementSchedule: "0 40 6 * * *"
+            recoveryLinkCleanupSchedule: "0 0 7 * * *"
             customHostName: ${{ toJSON(vars.CUSTOM_HOST_NAME) }}
 
       - name: Seed Admin User

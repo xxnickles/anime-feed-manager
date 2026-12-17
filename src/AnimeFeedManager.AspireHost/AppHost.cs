@@ -3,7 +3,7 @@ using Aspire.Hosting.Azure;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var signalR = builder.AddAzureSignalR("signalr", AzureSignalRServiceMode.Serverless)
-    .RunAsEmulator(emulator => emulator.WithImageTag("1.7.1"));
+    .RunAsEmulator(emulator => emulator.WithImageTag("1.7.2"));
 
 var storage = builder.AddAzureStorage("storage")
     .RunAsEmulator(emulator => emulator.WithImageTag("3.38.0")
@@ -37,6 +37,7 @@ var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManag
     // Hourly locally (daily in Azure), offset from the hourly feed run at :00.
     .WithEnvironment("AutomatedBindingSchedule", "0 20 * * * *")
     .WithEnvironment("FeedSettlementSchedule", "0 40 * * * *")
+    .WithEnvironment("RecoveryLinkCleanupSchedule", "0 50 * * * *")
     .WithEnvironment("Smtp__Host", "smtp.resend.com")
     .WithEnvironment("Smtp__Port", "587")
     .WithEnvironment("Smtp__Username", "resend")

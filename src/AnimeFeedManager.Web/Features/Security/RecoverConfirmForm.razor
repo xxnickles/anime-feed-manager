@@ -1,8 +1,8 @@
-@if (Model.Token is not null)
+@if (Model.RegisterToken is not null)
 {
-    <div id="add-credential-form"
+    <div id="recover-confirm-form"
          class="card-body"
-         data-passkey-token="@Model.Token"
+         data-passkey-token="@Model.RegisterToken"
          _="@Script">
 
         <div data-passkey-loading class="flex flex-col items-center gap-4">
@@ -23,64 +23,57 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
             <p data-passkey-error-message class="text-center text-error"></p>
-            <button type="button" class="btn btn-outline" data-passkey-retry-reload>Try again</button>
+            <button type="button" class="btn btn-outline" data-passkey-retry>Try again</button>
+            <a class="link link-primary text-sm" href="/recover">Request a new link</a>
         </div>
     </div>
 }
 else
 {
-    <EditForm id="add-credential-form"
+    <EditForm id="recover-confirm-form"
               Model="Model"
-              hx-post="/add-credential"
+              hx-post="/recover/confirm"
               hx-swap="outerHTML"
-              hx-indicator="#add-credential-loader"
+              hx-indicator="#recover-confirm-loader"
               class="card-body">
 
-        <input type="hidden" name="@nameof(Model.Id)" value="@Model.Id"/>
+        <input type="hidden" name="@nameof(Model.Token)" value="@Model.Token"/>
 
         <div>
-            <h1 class="text-xl font-semibold">Add a passkey</h1>
-            <p class="mt-1 text-sm text-base-content/70">Add another passkey to your account</p>
+            <h1 class="text-xl font-semibold">Add a new passkey</h1>
+            <p class="mt-1 text-sm text-base-content/70">Your device will ask you to create a passkey for this account. The link stops working once you continue.</p>
         </div>
 
         <fieldset class="form-control mt-6">
             <button type="submit" class="btn btn-primary">
                 Add Passkey
             </button>
-            <span id="add-credential-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
+            <span id="recover-confirm-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
         </fieldset>
 
         @if (Error is not null)
         {
-            <div class="alert alert-error mt-4" role="alert">
-                <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none"
-                     viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <span>@Error</span>
-            </div>
+            <FormAlert Message="Error" />
+            <p class="mt-2 text-sm text-base-content/70"><a class="link link-primary font-semibold" href="/recover">Request a new link</a></p>
         }
-
-        <p class="mt-2 text-sm text-base-content/70"><a class="link link-primary font-semibold" href="/login">Skip and login</a></p>
     </EditForm>
 }
 
 @code {
-    [Parameter] public AddCredentialsViewModel Model { get; set; } = new();
+    [Parameter] public RecoverConfirmViewModel Model { get; set; } = new();
     [Parameter] public RenderFragment? Error { get; set; }
 
-    public static RenderFragment AsRenderFragment(AddCredentialsViewModel model, RenderFragment? error = null) => builder =>
+    private static RenderFragment AsRenderFragment(RecoverConfirmViewModel model, RenderFragment? error = null) => builder =>
     {
-        builder.OpenComponent<AddCredentialForm>(0);
+        builder.OpenComponent<RecoverConfirmForm>(0);
         builder.AddAttribute(1, nameof(Model), model);
         builder.AddAttribute(2, nameof(Error), error);
         builder.CloseComponent();
     };
 
-    public static RenderFragment ErrorFragment(AddCredentialsViewModel model, RenderFragment error) =>
+    public static RenderFragment ErrorFragment(RecoverConfirmViewModel model, RenderFragment error) =>
         AsRenderFragment(model, error);
 
-    public static RenderFragment SuccessFragment(AddCredentialsViewModel model) =>
+    public static RenderFragment SuccessFragment(RecoverConfirmViewModel model) =>
         AsRenderFragment(model);
 }

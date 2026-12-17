@@ -108,7 +108,7 @@ public static class AutomatedSeriesBinding
     private static Task<Result<ImmutableArray<BindingCandidate>, LatestSeasonError>> Candidates(ITableClientFactory clientFactory,
         CancellationToken token) =>
         SeasonQueries.GetLatestSeason(clientFactory.TableStorageLatestSeason, token)
-            .Bind(season => clientFactory.TableStorageRawExistentStoredSeries()(season, token))
+            .Bind(season => SeasonSeries(clientFactory.TableStorageRawExistentStoredSeries(), season, token))
             .Bind(latest => clientFactory.TableStorageOnGoingStoredTvSeries(token)
                 .Map(ongoing => Unfinished([.. latest, .. ongoing])))
             .Bind(series => BoundSeriesIds(series, clientFactory.TableStorageSeasonNyaaBindings, token)
@@ -116,6 +116,10 @@ public static class AutomatedSeriesBinding
                     .Where(entry => !bound.Contains(entry.RowKey ?? string.Empty))
                     .Select(ToCandidate)
                     .ToImmutableArray()));
+
+    private static Task<Result<ImmutableArray<AnimeInfoStorage>, StorageError>> SeasonSeries(RawStoredSeries seriesGetter,
+        SeriesSeason season, CancellationToken token) =>
+        seriesGetter(season, token);
 
     private static ImmutableArray<AnimeInfoStorage> Unfinished(IEnumerable<AnimeInfoStorage> series) =>
     [

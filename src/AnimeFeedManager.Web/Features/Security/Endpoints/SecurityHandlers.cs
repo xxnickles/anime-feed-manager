@@ -5,6 +5,9 @@ using AnimeFeedManager.Features.User.Authentication.LoginProcess;
 using AnimeFeedManager.Features.User.Authentication.Queries;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
+using AnimeFeedManager.Features.User.Passkeys;
+using AnimeFeedManager.Features.User.Recovery;
+using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
 using AnimeFeedManager.Web.Htmx.Static;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -59,11 +62,12 @@ internal static class SecurityHandlers
         using var activity = Source.StartActivity(SecurityTelemetry.LoginSpan);
         return await LoginVerification.VerifyUser(passwordlessClient, viewModel.Token, cancellationToken)
             .MapError(error => (LoginError)error)
-            .Bind(id => Users.GetById(
+            .Bind(signIn => Users.GetById(
                     tableClientFactory.TableStorageExistentUserGetterById(),
-                    id,
-                    cancellationToken))
-            .Bind(TryToCreatePrincipal)
+                    signIn.UserId,
+                    cancellationToken)
+                .Map(user => (User: user, signIn.CredentialId)))
+            .Bind(found => TryToCreatePrincipal(found.User, found.CredentialId))
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .Tap(principal => httpContext.SignInAsync(
@@ -77,6 +81,57 @@ internal static class SecurityHandlers
                     return new[] { LoginForm.ErrorFragment(viewModel, content.Message) }
                         .AggregateComponents(content.StatusCode);
                 });
+    }
+
+    internal static async Task<RazorComponentResult> RequestRecovery(
+        [FromForm] RecoverRequestViewModel viewModel,
+        IDomainPostman domainPostman,
+        ILogger<RecoverPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.RecoveryRequestSpan);
+        return await PasskeyRecovery.RequestLink(
+                viewModel.Email,
+                RecoveryRequestLimiter.Permit,
+                domainPostman.SendMessages,
+                cancellationToken)
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                _ => [RecoverRequestForm.SentFragment()],
+                error => error.ToContent(),
+                content => [RecoverRequestForm.ErrorFragment(viewModel, content.Message)]
+            );
+    }
+
+    internal static async Task<RazorComponentResult> ConfirmRecovery(
+        [FromForm] RecoverConfirmViewModel viewModel,
+        ITableClientFactory tableClientFactory,
+        IPasswordlessClient passwordlessClient,
+        ILogger<RecoverPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.RecoveryConfirmSpan);
+        return await PasskeyRecovery.Confirm(
+                viewModel.Token,
+                tableClientFactory.TableStorageRecoveryLinkGetter(),
+                tableClientFactory.TableStorageRecoveryLinkConsumer(),
+                tableClientFactory.TableStorageExistentUserGetterById(),
+                passwordlessClient,
+                DateTimeOffset.UtcNow,
+                cancellationToken)
+            .Map(result =>
+            {
+                viewModel.RegisterToken = result.Token.Token;
+                return viewModel;
+            })
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                model => [RecoverConfirmForm.SuccessFragment(model)],
+                error => error.ToContent(),
+                content => [RecoverConfirmForm.ErrorFragment(viewModel, content.Message)]
+            );
     }
 
     // The CancellationToken keeps the signature off the (HttpContext) => Task RequestDelegate shape,
@@ -107,52 +162,27 @@ internal static class SecurityHandlers
             ? returnUrl
             : "/";
 
-    private static Result<ClaimsPrincipal, AuthError> TryToCreatePrincipal(StoredUser user)
+    private static Result<ClaimsPrincipal, AuthError> TryToCreatePrincipal(StoredUser user, CredentialId credentialId)
     {
         return user switch
         {
-            ValidStoredUser vu => CreatePrincipal(vu),
+            ValidStoredUser vu => CreatePrincipal(vu, credentialId),
             NotAStoredUser => new AuthError.UserNotFound()
         };
     }
 
-    private static ClaimsPrincipal CreatePrincipal(ValidStoredUser storedUser)
+    private static ClaimsPrincipal CreatePrincipal(ValidStoredUser storedUser, CredentialId credentialId)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, storedUser.Email),
             new(ClaimTypes.Email, storedUser.Email),
             new(CustomClaimTypes.Sub, storedUser.UserId),
-            new(ClaimTypes.Role, storedUser.Role)
+            new(ClaimTypes.Role, storedUser.Role),
+            new(CustomClaimTypes.CredentialId, credentialId.Encode())
         };
 
         return new ClaimsPrincipal(
             new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
-    }
-
-    internal static async Task<RazorComponentResult> AddCredential([FromForm] AddCredentialsViewModel viewModel,
-        ITableClientFactory tableClientFactory,
-        IPasswordlessClient passwordlessClient,
-        ILogger<AddCredentialPage> logger,
-        CancellationToken cancellationToken)
-    {
-        using var activity = Source.StartActivity(SecurityTelemetry.AddCredentialSpan);
-        return await UserCredentialRegistration.TryAddCredential(
-                viewModel.Id,
-                tableClientFactory.TableStorageExistentUserGetterById(),
-                passwordlessClient,
-                cancellationToken)
-            .Map(result =>
-            {
-                viewModel.Token = result.Token.Token;
-                return viewModel;
-            })
-            .MarkActivityErroredOnError()
-            .FlushLogs(logger)
-            .ToComponentResult(
-                model => [AddCredentialForm.SuccessFragment(model)],
-                error => error.ToContent(),
-                content => [AddCredentialForm.ErrorFragment(viewModel, content.Message)]
-            );
     }
 }

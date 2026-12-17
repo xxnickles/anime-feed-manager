@@ -9,6 +9,7 @@
     "build:css": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/app.css --minify",
     "watch:css": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/app.css --watch",
     "build": "npm run build:css && npm run build:js",
+    "test:js": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test Tests/",
     "watch": "concurrently \"npm run watch:css\" \"npm run watch:js\"",
     "update:libs": "ncu -u && npm install",
     "update:libman": "node libman-update.js"
@@ -16,7 +17,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@swc/core": "^1.16.30",
+    "@swc/core": "^1.16.31",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
     "chokidar": "^6.0.1",

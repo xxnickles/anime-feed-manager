@@ -9,6 +9,7 @@
 @inject ITableClientFactory TableClientFactory
 @inject BlobServiceClient BlobServiceClient
 @inject IHttpContextAccessor HttpContextAccessor
+@inject NavigationManager Navigation
 @inject ILogger<ReleasesPage> Logger
 
 <AppPageTitle Title="@PageTitle(_listing?.Title ?? "Releases")" />
@@ -116,12 +117,11 @@ else if (_error is not null)
                 },
                 error =>
                 {
-                    var notFound = error is StorageError.NotFound;
-                    if (notFound && HttpContextAccessor.HttpContext is { } context)
-                        context.Response.StatusCode = StatusCodes.Status404NotFound;
-                    _error = notFound
-                        ? "This series is not in the library."
-                        : "The releases could not be loaded.";
+                    // Both mean the URL names no series: a malformed id or a missing one.
+                    if (error is ValidationError or StorageError.NotFound)
+                        Navigation.NotFound();
+                    else
+                        _error = "The releases could not be loaded.";
                 });
     }
 

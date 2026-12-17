@@ -1,0 +1,16 @@
+@using static AnimeFeedManager.Web.BlazorComponents.Email.Shared.EmailPalette
+<tr>
+    <td style="padding:0 8px; text-align:center;">
+        <p class="afm-muted" style="margin:0; font-size:12px; line-height:1.5; color:@Dark.Muted;">
+            @Reason
+        </p>
+        <p class="afm-muted" style="margin:8px 0 0; font-size:11px; color:@Dark.Muted;">
+            Anime Feed Manager &copy; @DateTime.Today.Year
+        </p>
+    </td>
+</tr>
+
+@code {
+    /// <summary>Why the recipient got this email.</summary>
+    [Parameter, EditorRequired] public string Reason { get; set; } = string.Empty;
+}

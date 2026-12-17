@@ -1,11 +1,15 @@
-﻿using Passwordless;
+﻿using AnimeFeedManager.Features.User.Passkeys;
+using Passwordless;
 
 namespace AnimeFeedManager.Features.User.Authentication.LoginProcess;
 
+/// <summary>A sign-in Passwordless verified: the user and the passkey that signed.</summary>
+public sealed record VerifiedSignIn(NoEmptyString UserId, CredentialId CredentialId);
+
 public static class LoginVerification
 {
-    /// <summary>The id of the user Passwordless verified the sign-in token for.</summary>
-    public static async Task<Result<NoEmptyString, AuthError>> VerifyUser(
+    /// <summary>Verifies the sign-in token; fails when Passwordless doesn't name both the user and the passkey.</summary>
+    public static async Task<Result<VerifiedSignIn, AuthError>> VerifyUser(
         IPasswordlessClient passwordlessClient,
         string token,
         CancellationToken cancellationToken = default)
@@ -17,7 +21,9 @@ public static class LoginVerification
             {
                 { Success: false } => new AuthError.UserNotVerified(),
                 { UserId: var userId } when string.IsNullOrWhiteSpace(userId) => new AuthError.UnusableVerification(),
-                _ => NoEmptyString.FromString(verifiedUser.UserId)
+                { CredentialId: null or [] } => new AuthError.UnusableVerification(),
+                _ => new VerifiedSignIn(NoEmptyString.FromString(verifiedUser.UserId),
+                    CredentialId.FromBytes(verifiedUser.CredentialId))
             };
         }
         catch (PasswordlessApiException e)

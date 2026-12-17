@@ -1,0 +1,22 @@
+@using static AnimeFeedManager.Web.BlazorComponents.Email.Shared.EmailPalette
+<tr>
+    <td style="padding:0 0 20px;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+            <tr>
+                <td class="afm-red" style="background-color:@Dark.Red; border-radius:@Radius; padding:22px 20px; text-align:center;">
+                    <h1 class="afm-on-accent" style="margin:0; font-family:@Marker; font-size:26px; font-weight:700; line-height:1.2; color:@OnAccent;">
+                        @Heading
+                    </h1>
+                    <p class="afm-on-accent" style="margin:6px 0 0; font-size:13px; font-weight:700; color:@OnAccent;">
+                        @Subheading
+                    </p>
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public string Heading { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Subheading { get; set; } = string.Empty;
+}

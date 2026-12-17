@@ -34,7 +34,7 @@ The sender domain must be verified in Resend (DKIM + return-path records). SMTP 
 
 | Secret | Description |
 |--------|-------------|
-| `ADMIN_USER_ID` | Passwordless user ID for the admin user; keep secret: `/add-credential/{UserId}` accepts it unauthenticated |
+| `ADMIN_USER_ID` | Passwordless user ID for the admin user |
 | `ADMIN_EMAIL` | Admin user email address |
 
 ## GitHub Variables
@@ -160,16 +160,15 @@ Passkeys are bound to the hostname they were registered on. After switching host
 ## Deployment Order
 
 1. **Configure GitHub Secrets** - Add all required secrets listed above
-2. **Run Infrastructure Workflow** - Deploy Azure resources
+2. **Run AMF Deploy with `infra` ticked** - Deploy Azure resources
    - This creates the storage account and other resources
    - **Note:** This run will fail at the "Seed Admin User" step because RBAC roles aren't set yet
 3. **Grant RBAC to OIDC Principal** - Required for admin seeding and Functions deployment (see [OIDC-SETUP.md](OIDC-SETUP.md))
    - Storage Table Data Contributor (for admin seeding)
    - Storage Blob Data Contributor (for Functions deployment)
 4. **Wait 5 minutes** - RBAC role propagation takes time
-5. **Re-run Infrastructure Workflow** - This time admin user seeding will succeed
-6. **Deploy Functions** - Run the Functions workflow manually or push changes to trigger
-7. **Deploy Web App** - Run the Blazor workflow manually or push changes to trigger
+5. **Re-run AMF Deploy with `infra` ticked** - This time admin user seeding will succeed
+6. **Deploy the apps** - Run AMF Deploy with `blazor` and `functions` ticked, or push app changes to `main`
 
 ## RBAC Setup for Deployer
 
@@ -250,15 +249,35 @@ The **AFM Operations** workbook (`workbooks/afm-operations.workbook.json`, deplo
 
 ## Workflows
 
-| Workflow | Trigger | Description |
-|----------|---------|-------------|
-| `amf-infrastructure.yml` | `deployment/**` changes | Deploys Bicep templates and seeds admin user |
-| `amf-functions.yml` | Changes in Functions, Features, Shared, Services.Shared or Web.BlazorComponents | Builds and deploys Azure Functions |
-| `amf-blazor.yml` | Changes in Web, Web.BlazorComponents, Features, Shared or Services.Shared | Builds CSS, deploys Blazor Web App, and sets version info |
+`amf-deploy.yml` is the only entry point; the component workflows are reusable (`workflow_call`) and run only through it.
 
-All workflows:
-- Support `workflow_dispatch` for manual triggering via GitHub Actions UI
-- Infrastructure, Functions, and Blazor workflows also trigger automatically on push to `main` when relevant paths change
+| Job | Runs when | Waits on |
+|-----|-----------|----------|
+| `changes` | Always; on push, `dorny/paths-filter` sets one flag per component | — |
+| `tests` | `blazor` or `functions` flag set | `changes` |
+| `infra` → `amf-infrastructure.yml` | `infra` flag set | `changes` |
+| `blazor` → `amf-blazor.yml` | `blazor` flag set, and `infra`/`tests` succeeded or were skipped | `changes`, `infra`, `tests` |
+| `functions` → `amf-functions.yml` | `functions` flag set, and `infra`/`tests` succeeded or were skipped | `changes`, `infra`, `tests` |
+
+| Flag | Paths (Markdown excluded) |
+|------|---------------------------|
+| `infra` | `deployment/**`, `amf-infrastructure.yml` |
+| `blazor` | Web, Web.BlazorComponents, Features, Shared, Services.Shared, `Directory.*.props`, `shared-variables.json`, `amf-blazor.yml` |
+| `functions` | Functions, Web.BlazorComponents, Features, Shared, Services.Shared, `Directory.*.props`, `shared-variables.json`, `amf-functions.yml` |
+
+- **Manual run**: Actions → AMF Deploy → Run workflow, tick the components; the ticks replace path detection.
+- **Concurrency**: one `deploy-main` group, never cancelled. A pending run replaced by a newer one skips its changes — re-run manually with the affected components ticked.
+- **Filters live in two places**: the job flags (`changes` step) and the `push.paths` union; keep them in step.
+
+### Linting
+
+[actionlint](https://github.com/rhysd/actionlint) (bundles shellcheck) checks expressions, `needs`, reusable-workflow secrets and inputs. From the repo root:
+
+```bash
+podman run --rm -v "$PWD:/repo:ro,Z" -w /repo docker.io/rhysd/actionlint:latest -no-color
+```
+
+Swap `podman` for `docker` if preferred. Exit code 0 means clean.
 
 ---
 

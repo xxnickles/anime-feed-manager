@@ -65,6 +65,8 @@ else
     <EnvironmentView Exclude="@Environments.Development">
         <script type="module" src="@Assets["webcomponents/afm-logo.min.js"]"></script>
         <script defer src="@Assets["lib/htmx/dist/htmx.min.js"]"></script>
+        @* Before _hyperscript: modules and defer scripts run in document order, so its globals exist when hyperscript processes the page *@
+        <script type="module" src="@Assets["scripts/fuzzy-match.min.js"]"></script>
         <script defer src="@Assets["lib/hyperscript/dist/_hyperscript.min.js"]"></script>
         <script defer src="@Assets["lib/hyperscript/dist/ext/component.min.js"]"></script>
         <script defer src="@Assets["lib/hyperscript/dist/ext/tailwind.min.js"]"></script>
@@ -81,6 +83,7 @@ else
     <EnvironmentView Include="@Environments.Development">
         <script type="module" src="@Assets["webcomponents/afm-logo.js"]"></script>
         <script defer src="@Assets["lib/htmx/dist/htmx.js"]"></script>
+        <script type="module" src="@Assets["scripts/fuzzy-match.js"]"></script>
         <script defer src="@Assets["lib/hyperscript/dist/_hyperscript.js"]"></script>
         <script defer src="@Assets["lib/hyperscript/dist/ext/component.js"]"></script>
         <script defer src="@Assets["lib/hyperscript/dist/ext/tailwind.js"]"></script>

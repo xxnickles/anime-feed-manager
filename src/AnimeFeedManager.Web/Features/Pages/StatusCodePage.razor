@@ -7,17 +7,17 @@
    and no inline <title> retitles the page. 4xx gets a toast, 5xx the error dialog. *@
 @if (_isPartialRequest)
 {
-    @if (StatusCode >= StatusCodes.Status500InternalServerError)
+    @if (Status >= StatusCodes.Status500InternalServerError)
     {
         <ErrorDialogOob Title="@GetPageTitle()"
                         Message="@Notifications.TextBody(GetToastMessage())"
-                        StatusCode="@StatusCode" />
+                        StatusCode="@Status" />
     }
     else
     {
         <NotificationOob Title="@GetPageTitle()"
                          Message="@Notifications.TextBody(GetToastMessage())"
-                         Type="@(StatusCode == StatusCodes.Status404NotFound ? ToastType.Info : ToastType.Error)" />
+                         Type="@(Status == StatusCodes.Status404NotFound ? ToastType.Info : ToastType.Error)" />
     }
 }
 else
@@ -26,7 +26,7 @@ else
 
     <div class="hero min-h-[60vh]">
         <div class="hero-content text-center flex-col">
-            @if (StatusCode == 404)
+            @if (Status == StatusCodes.Status404NotFound)
             {
                 <img src="images/404.svg" alt="Page not found" class="max-w-xs md:max-w-sm" />
 
@@ -45,7 +45,7 @@ else
             else
             {
                 <div class="max-w-md">
-                    <h1 class="text-5xl font-bold">@StatusCode</h1>
+                    <h1 class="text-5xl font-bold">@Status</h1>
                     <p class="py-6">An error occurred while processing your request.</p>
                     <a href="/" class="btn btn-primary">Go Home</a>
                 </div>
@@ -60,18 +60,21 @@ else
 
     private bool _isPartialRequest;
 
+    // Unset when the router renders this page as its NotFoundPage (NavigationManager.NotFound()).
+    private int Status => StatusCode is 0 ? StatusCodes.Status404NotFound : StatusCode;
+
     protected override void OnInitialized()
     {
         _isPartialRequest = HttpContextAccessor.GetHtmxRequestType() is Partial;
     }
 
-    private string GetPageTitle() => StatusCode switch
+    private string GetPageTitle() => Status switch
     {
         404 => "Page Not Found",
-        _ => $"Error {StatusCode}"
+        _ => $"Error {Status}"
     };
 
-    private string GetToastMessage() => StatusCode switch
+    private string GetToastMessage() => Status switch
     {
         404 => "The requested resource was not found.",
         _ => "An error occurred while processing your request."

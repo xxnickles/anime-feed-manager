@@ -5,8 +5,9 @@
 
 @if (Series is not null)
 {
-    <CardWrapper FilterAttributes="@FilterAttributesHelper.GetFilterAttributes(Series)">
-        <SeriesCard SeriesInfo="@Series.TvSeries.AsSeriesCard()" LoaderId="@_loaderId" Id="@_cardId">
+    <CardWrapper FilterAttributes="@FilterAttributesHelper.GetFilterAttributes(Series)"
+                 Title="@_card.Title" AlternativeTitles="@_card.AlternativeTitles">
+        <SeriesCard SeriesInfo="@_card" LoaderId="@_loaderId" Id="@_cardId">
             <CardBadge>
                 <Badge Text="@_status.Text" Type="@_status.Type"></Badge>
             </CardBadge>
@@ -61,6 +62,7 @@
     private string _loaderSelector = string.Empty;
     private string _cardId = string.Empty;
     private (string Text, StatusType Type) _status;
+    private SeriesCardViewModel _card = default!;
 
     protected override void OnInitialized()
     {
@@ -71,7 +73,9 @@
 
     protected override void OnParametersSet()
     {
-        if (Series is not null) _status = SeriesStatusBadge.For(Series);
+        if (Series is null) return;
+        _status = SeriesStatusBadge.For(Series);
+        _card = Series.TvSeries.AsSeriesCard();
     }
 
     public static RenderFragment AsRenderFragment(UserTvSeries series) => builder =>

@@ -18,7 +18,7 @@ const FOLDERS_TO_PROCESS = [
 const config = {
     minify: true,
     sourceMaps: true,
-    isModule: false,  // Parse as script; webcomponents load as type="module" but have no import/export
+    isModule: "unknown",  // Module only when the file has import/export; otherwise parsed as a script
     jsc: {
         minify: {
             compress: {

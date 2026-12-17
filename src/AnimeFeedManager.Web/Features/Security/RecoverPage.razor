@@ -1,0 +1,51 @@
+@page "/recover"
+@using AnimeFeedManager.Features.User.Recovery
+@using AnimeFeedManager.Features.User.Recovery.Storage.Stores
+@inject ITableClientFactory TableClientFactory
+@inject ILogger<RecoverPage> Logger
+
+<AppPageTitle Title="@PageTitle("Recover Access")" />
+
+<TicketCard Kicker="Lost ticket" Title="Recover access" Footnote="Single use">
+    @if (string.IsNullOrEmpty(Token))
+    {
+        <RecoverRequestForm Model="new RecoverRequestViewModel()" />
+    }
+    else if (_linkProblem is not null)
+    {
+        <RecoveryLinkProblem Message="_linkProblem" />
+    }
+    else
+    {
+        <RecoverConfirmForm Model="new RecoverConfirmViewModel { Token = Token }" />
+    }
+</TicketCard>
+
+@code {
+    [SupplyParameterFromQuery(Name = "token")]
+    public string? Token { get; set; }
+
+    private static readonly ActivitySource Source = new(Telemetry.WebSecuritySource);
+
+    private RenderFragment? _linkProblem;
+
+    // Read-only: link scanners prefetch email links, so only the confirm POST consumes the token.
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrEmpty(Token))
+            return;
+
+        using var activity = Source.StartActivity(SecurityTelemetry.RecoveryInspectSpan);
+        await PasskeyRecovery.Inspect(
+                Token,
+                TableClientFactory.TableStorageRecoveryLinkGetter(),
+                DateTimeOffset.UtcNow,
+                CancellationToken.None)
+            .MarkActivityErroredOnError()
+            .FlushLogs(Logger)
+            // A link problem the user can act on: own panel at 200, not the Not Found page.
+            .Match(
+                _ => { },
+                error => _linkProblem = error.ToContent().Message);
+    }
+}

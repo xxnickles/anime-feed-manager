@@ -1,0 +1,43 @@
+@page "/user-passkeys"
+@using AnimeFeedManager.Features.User.Passkeys
+@using AnimeFeedManager.Web.Features.Security
+@using Microsoft.AspNetCore.Authorization
+@using Passwordless
+@inject IPasswordlessClient PasswordlessClient
+@inject IHttpContextAccessor HttpContextAccessor
+@inject ILogger<PasskeysPage> Logger
+
+@attribute [Authorize]
+
+<AppPageTitle Title="@PageTitle("Passkeys")"/>
+
+<section class="px-2 md:px-10 pt-6 max-w-3xl">
+    <h1 class="text-2xl font-bold">Passkeys</h1>
+    <p class="mt-1 mb-4 text-sm text-base-content/70">
+        The passkeys that can sign in to your account. The one this session signed in with can't be removed.
+    </p>
+
+    @if (_loaded is { } loaded)
+    {
+        <PasskeyList Passkeys="@loaded.Passkeys" CurrentCredential="@loaded.Session.Credential"/>
+    }
+    else
+    {
+        <WarnBanner Title="Passkeys" Description="We couldn't load your passkeys. Please try again later."/>
+    }
+</section>
+
+@code {
+    private (PasskeySession Session, ImmutableArray<Passkey> Passkeys)? _loaded;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContextAccessor.HttpContext is not { } context) return;
+
+        await context.GetPasskeySession()
+            .Bind(session => UserPasskeys.List(session.UserId, PasswordlessClient, CancellationToken.None)
+                .Map(passkeys => (Session: session, Passkeys: passkeys)))
+            .FlushLogs(Logger)
+            .Match(loaded => { _loaded = loaded; }, _ => { _loaded = null; });
+    }
+}
