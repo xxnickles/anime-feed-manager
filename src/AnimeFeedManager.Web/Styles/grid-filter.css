@@ -1,5 +1,7 @@
 /* ==========================================================================
    Grid Filter - Show/hide cards based on filter selection
+   A search miss sets [hidden] on the wrapper: preflight's display:none !important
+   outranks the show rules below.
    ========================================================================== */
 
 /* Hidden state: hide cards when filter is active and item doesn't match */
@@ -14,4 +16,12 @@
 #main-grid[data-filter="completed"] .card-filter-wrapper[data-completed="true"],
 #main-grid[data-filter="not-available"] .card-filter-wrapper[data-not-available="true"] {
     display: block;
+}
+
+/* Search highlight, in the card title and the reason line */
+#main-grid mark {
+    background-color: var(--color-warning);
+    color: var(--color-warning-content);
+    border-radius: var(--radius-selector);
+    padding-inline: 1px;
 }

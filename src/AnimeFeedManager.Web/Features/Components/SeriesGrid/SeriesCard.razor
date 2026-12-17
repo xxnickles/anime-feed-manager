@@ -25,6 +25,11 @@
         @* Size container: action labels collapse to icons when the body is narrow *@
         <div class="card-body @@container min-w-0 overflow-hidden">
             <h2 class="card-title text-sm wrap-break-word line-clamp-2 group-has-[.admin-actions]:pr-6">@SeriesInfo.Title</h2>
+            @* Filled by the grid search when only an alternative title matches *@
+            <p class="match-reason flex items-baseline gap-1.5 min-w-0 text-xs" hidden>
+                <span class="match-label badge badge-info badge-outline badge-xs uppercase shrink-0"></span>
+                <span class="match-title truncate opacity-85"></span>
+            </p>
 
             @if (SeriesInfo.LastUpdated is not null)
             {

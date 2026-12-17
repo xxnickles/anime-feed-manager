@@ -11,6 +11,41 @@ public sealed record AlternativeTitlesData(
     public static readonly AlternativeTitlesData Empty = new();
 }
 
+/// <summary>An alternative title and the name of the slot it came from.</summary>
+public sealed record LabelledTitle(string Label, string Title);
+
+public static class SearchableTitles
+{
+    extension(AlternativeTitlesData titles)
+    {
+        /// <summary>
+        /// Titles a grid search also matches, in display order, without blanks or repeats of
+        /// <paramref name="displayTitle"/>. Romaji is left out: it repeats the display title.
+        /// </summary>
+        public ImmutableArray<LabelledTitle> ForSearch(string displayTitle)
+        {
+            (string Label, string? Title)[] slots =
+            [
+                ("English", titles.English),
+                .. (titles.Synonyms ?? []).Select(synonym => ("Also known as", (string?) synonym)),
+                ("Abbreviation", titles.Abbreviation),
+                ("Japanese", titles.Native)
+            ];
+
+            // The display title goes first so DistinctBy drops its repeats, then comes off again.
+            return
+            [
+                .. slots
+                    .Where(slot => !string.IsNullOrWhiteSpace(slot.Title))
+                    .Select(slot => new LabelledTitle(slot.Label, slot.Title!.Trim()))
+                    .Prepend(new LabelledTitle(string.Empty, displayTitle.Trim()))
+                    .DistinctBy(title => title.Title, StringComparer.OrdinalIgnoreCase)
+                    .Skip(1)
+            ];
+        }
+    }
+}
+
 // Its own context so absent slots stay out of the stored column, without changing how the
 // feature's domain messages serialize.
 [JsonSerializable(typeof(AlternativeTitlesData))]
