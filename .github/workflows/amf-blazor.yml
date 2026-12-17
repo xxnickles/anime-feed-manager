@@ -52,7 +52,7 @@ jobs:
         run: dotnet build ${{ env.APP_PATH }} -c Release --no-restore
 
       - name: Publish
-        run: dotnet publish ${{ env.APP_PATH }} -c Release -o ./output -p:BuildNumber=${{ github.run_number }} -p:BuildDate=$(date -u +%F)
+        run: dotnet publish ${{ env.APP_PATH }} -c Release -o ./output -p:BuildNumber=${{ github.run_number }} -p:BuildDate="$(date -u +%F)"
 
       - name: Azure Login (OIDC)
         uses: azure/login@v3.1.0

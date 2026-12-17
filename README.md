@@ -1,8 +1,6 @@
 |Project| Branch |Status|
 |---|--------|---|
-|Infrastructure | main | [![AMF Infrastructure](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-infrastructure.yml/badge.svg)](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-infrastructure.yml) |
-|Functions | main | [![AMF Functions](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-functions.yml/badge.svg)](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-functions.yml) |
-|Blazor Web | main | [![AMF Blazor Web](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-blazor.yml/badge.svg)](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-blazor.yml) |
+|Deploy | main | [![AMF Deploy](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-deploy.yml/badge.svg)](https://github.com/xxnickles/anime-feed-manager/actions/workflows/amf-deploy.yml) |
 
 Anime Feed Manager
 =================
