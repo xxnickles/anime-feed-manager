@@ -8,7 +8,6 @@ public partial union PasskeyRemovalError(ValidationError, AuthError);
 
 public sealed record Passkey(
     CredentialId Id,
-    string RpId,
     string Origin,
     string Device,
     string? Nickname,
@@ -144,7 +143,6 @@ public static class UserPasskeys
 
     private static Passkey ToPasskey(Credential credential) => new(
         CredentialId.FromBytes(credential.Descriptor.Id),
-        credential.RpId ?? string.Empty,
         credential.Origin ?? string.Empty,
         credential.Device ?? string.Empty,
         string.IsNullOrWhiteSpace(credential.Nickname) ? null : credential.Nickname,

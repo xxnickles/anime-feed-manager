@@ -37,3 +37,8 @@ public sealed class RecoverConfirmViewModel
     /// <summary>Passwordless register token, set once the recovery link is consumed.</summary>
     public string? RegisterToken { get; set; }
 }
+
+public sealed class RemovePasskeysViewModel
+{
+    public string[] CredentialIds { get; set; } = [];
+}
