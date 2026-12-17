@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using AnimeFeedManager.Features.User.Passkeys;
 using AnimeFeedManager.Shared.Types;
 
 namespace AnimeFeedManager.Web.Features.Security;
@@ -6,6 +7,9 @@ namespace AnimeFeedManager.Web.Features.Security;
 internal static class CustomClaimTypes
 {
     internal const string Sub = "sub";
+
+    /// <summary>Base64url id of the passkey the session signed in with.</summary>
+    internal const string CredentialId = "credential_id";
 }
 
 internal static class UserProvider
@@ -27,6 +31,9 @@ internal static class UserProvider
             _ => new Anonymous()
         };
     }
+
+    internal static Validation<CredentialId> GetSessionCredential(this ClaimsPrincipal user) =>
+        CredentialId.Parse(user.FindFirstValue(CustomClaimTypes.CredentialId) ?? string.Empty);
 
     private static AppUser GetAppUser(string userId, string email)
     {

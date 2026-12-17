@@ -5,6 +5,7 @@ using AnimeFeedManager.Features.User.Authentication.LoginProcess;
 using AnimeFeedManager.Features.User.Authentication.Queries;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
+using AnimeFeedManager.Features.User.Passkeys;
 using AnimeFeedManager.Features.User.Recovery;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
 using AnimeFeedManager.Web.Htmx.Static;
@@ -61,11 +62,12 @@ internal static class SecurityHandlers
         using var activity = Source.StartActivity(SecurityTelemetry.LoginSpan);
         return await LoginVerification.VerifyUser(passwordlessClient, viewModel.Token, cancellationToken)
             .MapError(error => (LoginError)error)
-            .Bind(id => Users.GetById(
+            .Bind(signIn => Users.GetById(
                     tableClientFactory.TableStorageExistentUserGetterById(),
-                    id,
-                    cancellationToken))
-            .Bind(TryToCreatePrincipal)
+                    signIn.UserId,
+                    cancellationToken)
+                .Map(user => (User: user, signIn.CredentialId)))
+            .Bind(found => TryToCreatePrincipal(found.User, found.CredentialId))
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .Tap(principal => httpContext.SignInAsync(
@@ -160,23 +162,24 @@ internal static class SecurityHandlers
             ? returnUrl
             : "/";
 
-    private static Result<ClaimsPrincipal, AuthError> TryToCreatePrincipal(StoredUser user)
+    private static Result<ClaimsPrincipal, AuthError> TryToCreatePrincipal(StoredUser user, CredentialId credentialId)
     {
         return user switch
         {
-            ValidStoredUser vu => CreatePrincipal(vu),
+            ValidStoredUser vu => CreatePrincipal(vu, credentialId),
             NotAStoredUser => new AuthError.UserNotFound()
         };
     }
 
-    private static ClaimsPrincipal CreatePrincipal(ValidStoredUser storedUser)
+    private static ClaimsPrincipal CreatePrincipal(ValidStoredUser storedUser, CredentialId credentialId)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, storedUser.Email),
             new(ClaimTypes.Email, storedUser.Email),
             new(CustomClaimTypes.Sub, storedUser.UserId),
-            new(ClaimTypes.Role, storedUser.Role)
+            new(ClaimTypes.Role, storedUser.Role),
+            new(CustomClaimTypes.CredentialId, credentialId.Encode())
         };
 
         return new ClaimsPrincipal(

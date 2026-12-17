@@ -1,5 +1,6 @@
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.LoginProcess;
+using AnimeFeedManager.Features.User.Passkeys;
 using Passwordless;
 
 namespace AnimeFeedManager.Features.Tests.User.Authentication.LoginProcess;
@@ -9,13 +10,27 @@ public class LoginVerificationTests
     #region VerifyUser
 
     [Fact]
-    public async Task Should_Return_User_Id_When_Token_Verifies()
+    public async Task Should_Return_User_And_Credential_When_Token_Verifies()
     {
         var client = ClientVerifying(Verified(success: true));
 
         var result = await LoginVerification.VerifyUser(client, "token", TestContext.Current.CancellationToken);
 
-        result.AssertOnSuccess(userId => Assert.Equal("user-1", (string)userId));
+        result.AssertOnSuccess(signIn =>
+        {
+            Assert.Equal("user-1", (string)signIn.UserId);
+            Assert.Equal(CredentialId.FromBytes(SignedCredential), signIn.CredentialId);
+        });
+    }
+
+    [Fact]
+    public async Task Should_Fail_With_UnusableVerification_When_Verified_Token_Has_No_Credential_Id()
+    {
+        var client = ClientVerifying(Verified(success: true, credentialId: []));
+
+        var result = await LoginVerification.VerifyUser(client, "token", TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<AuthError.UnusableVerification>(error));
     }
 
     [Theory]
@@ -78,8 +93,10 @@ public class LoginVerificationTests
         return client;
     }
 
-    private static VerifiedUser Verified(bool success, string userId = "user-1") =>
-        new(userId, [], success, DateTime.UtcNow, "localhost", "https://localhost", "device", "XX", "nickname",
+    private static readonly byte[] SignedCredential = [1, 2, 3, 4];
+
+    private static VerifiedUser Verified(bool success, string userId = "user-1", byte[]? credentialId = null) =>
+        new(userId, credentialId ?? SignedCredential, success, DateTime.UtcNow, "localhost", "https://localhost", "device", "XX", "nickname",
             DateTime.UtcNow.AddMinutes(2), Guid.NewGuid(), "passkey_signin", "signin");
 
     #endregion
