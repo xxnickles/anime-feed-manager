@@ -1,6 +1,7 @@
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
+using AnimeFeedManager.Features.User.Recovery.Events;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
 using Passwordless;
 
@@ -12,6 +13,12 @@ public partial union IssueRecoveryLinkError(ValidationError, StorageError, Warni
 [Widens]
 public partial union RecoveryLinkError(StorageError, AuthError);
 
+[Widens]
+public partial union RequestRecoveryLinkError(ValidationError, AuthError, DeliveryError);
+
+/// <summary>Whether another recovery request for <paramref name="email"/> is allowed right now.</summary>
+public delegate bool RecoveryRequestPermit(Email email);
+
 public sealed record RecoveryLinkIssued(Email Email, NoEmptyString UserId, RecoveryToken Token, DateTimeOffset ExpiresAt);
 
 /// <summary>A recovery link that exists and has not expired.</summary>
@@ -20,6 +27,19 @@ public sealed record UsableRecoveryLink(RecoveryTokenHash Hash, NoEmptyString Us
 public static class PasskeyRecovery
 {
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromMinutes(15);
+
+    /// <summary>Queues a recovery request without checking for an account, so callers can't tell whether one exists.</summary>
+    public static Task<Result<Unit, RequestRecoveryLinkError>> RequestLink(
+        string email,
+        RecoveryRequestPermit permit,
+        DomainCollectionSender sender,
+        CancellationToken cancellationToken) =>
+        ParseEmail(email)
+            .AsResult()
+            .MapError(error => (RequestRecoveryLinkError)error)
+            .WithOperationName(nameof(RequestLink))
+            .Bind(validEmail => Permitted(validEmail, permit))
+            .Bind(validEmail => sender([new PasskeyRecoveryRequested(validEmail)], cancellationToken));
 
     /// <summary>Stores a new link for the account behind <paramref name="email"/>; fails with a <see cref="Warning"/> when there is none.</summary>
     public static Task<Result<RecoveryLinkIssued, IssueRecoveryLinkError>> IssueLink(
@@ -86,6 +106,9 @@ public static class PasskeyRecovery
     private static Validation<Email> ParseEmail(string email) => Email.IsEmail(email)
         ? Validation<Email>.Valid(Email.FromString(email))
         : Validation<Email>.Invalid("The recovery email is not a valid address");
+
+    private static Result<Email, AuthError> Permitted(Email email, RecoveryRequestPermit permit) =>
+        permit(email) ? email : new AuthError.RecoveryRateLimited();
 
     private static Result<ValidStoredUser, Warning> ToRecoverableUser(StoredUser user) => user switch
     {

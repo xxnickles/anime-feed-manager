@@ -8,6 +8,8 @@ internal static class Endpoints
 
         group.MapPost("/add-credential", SecurityHandlers.AddCredential);
         group.MapPost("/login", SecurityHandlers.LoginUser);
+        group.MapPost("/recover", SecurityHandlers.RequestRecovery);
+        group.MapPost("/recover/confirm", SecurityHandlers.ConfirmRecovery);
         group.MapGet("/logout", SecurityHandlers.Logout);
     }
 }

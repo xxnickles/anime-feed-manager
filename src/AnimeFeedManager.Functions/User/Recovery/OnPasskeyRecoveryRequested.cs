@@ -64,7 +64,7 @@ public class OnPasskeyRecoveryRequested
                 RecoveryEmail.AsRenderFragment,
                 RecoveryEmailText.Render,
                 new RecoveryEmailModel(
-                    _webAppHost.Absolute($"recover/{issued.Token.Encode()}"),
+                    _webAppHost.Absolute($"recover?token={issued.Token.Encode()}"),
                     (int)PasskeyRecovery.LinkLifetime.TotalMinutes),
                 cancellationToken)
             .MapError(error => (RecoveryEmailError)error)

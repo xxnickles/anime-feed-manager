@@ -5,6 +5,8 @@ using AnimeFeedManager.Features.User.Authentication.LoginProcess;
 using AnimeFeedManager.Features.User.Authentication.Queries;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
+using AnimeFeedManager.Features.User.Recovery;
+using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
 using AnimeFeedManager.Web.Htmx.Static;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -77,6 +79,57 @@ internal static class SecurityHandlers
                     return new[] { LoginForm.ErrorFragment(viewModel, content.Message) }
                         .AggregateComponents(content.StatusCode);
                 });
+    }
+
+    internal static async Task<RazorComponentResult> RequestRecovery(
+        [FromForm] RecoverRequestViewModel viewModel,
+        IDomainPostman domainPostman,
+        ILogger<RecoverPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.RecoveryRequestSpan);
+        return await PasskeyRecovery.RequestLink(
+                viewModel.Email,
+                RecoveryRequestLimiter.Permit,
+                domainPostman.SendMessages,
+                cancellationToken)
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                _ => [RecoverRequestForm.SentFragment()],
+                error => error.ToContent(),
+                content => [RecoverRequestForm.ErrorFragment(viewModel, content.Message)]
+            );
+    }
+
+    internal static async Task<RazorComponentResult> ConfirmRecovery(
+        [FromForm] RecoverConfirmViewModel viewModel,
+        ITableClientFactory tableClientFactory,
+        IPasswordlessClient passwordlessClient,
+        ILogger<RecoverPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.RecoveryConfirmSpan);
+        return await PasskeyRecovery.Confirm(
+                viewModel.Token,
+                tableClientFactory.TableStorageRecoveryLinkGetter(),
+                tableClientFactory.TableStorageRecoveryLinkConsumer(),
+                tableClientFactory.TableStorageExistentUserGetterById(),
+                passwordlessClient,
+                DateTimeOffset.UtcNow,
+                cancellationToken)
+            .Map(result =>
+            {
+                viewModel.RegisterToken = result.Token.Token;
+                return viewModel;
+            })
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                model => [RecoverConfirmForm.SuccessFragment(model)],
+                error => error.ToContent(),
+                content => [RecoverConfirmForm.ErrorFragment(viewModel, content.Message)]
+            );
     }
 
     // The CancellationToken keeps the signature off the (HttpContext) => Task RequestDelegate shape,

@@ -114,15 +114,10 @@ else if (_error is not null)
                     _listing = found.Listing;
                     _viewer = found.Viewer;
                 },
-                error =>
-                {
-                    var notFound = error is StorageError.NotFound;
-                    if (notFound && HttpContextAccessor.HttpContext is { } context)
-                        context.Response.StatusCode = StatusCodes.Status404NotFound;
-                    _error = notFound
-                        ? "This series is not in the library."
-                        : "The releases could not be loaded.";
-                });
+                // No error status: Blazor SSR swaps a 404 page for its Not Found handling, dropping this body.
+                error => _error = error is StorageError.NotFound
+                    ? "This series is not in the library."
+                    : "The releases could not be loaded.");
     }
 
 }

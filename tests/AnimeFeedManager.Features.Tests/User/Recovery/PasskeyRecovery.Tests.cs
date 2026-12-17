@@ -1,6 +1,8 @@
+using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
 using AnimeFeedManager.Features.User.Recovery;
+using AnimeFeedManager.Features.User.Recovery.Events;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
 using Azure;
 using Passwordless;
@@ -12,6 +14,54 @@ public class PasskeyRecoveryTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
     private static readonly ETag LinkETag = new("W/\"etag-1\"");
+
+    #region RequestLink Tests
+
+    [Fact]
+    public async Task Should_Queue_Request_When_Email_Is_Valid_And_Permitted()
+    {
+        var sender = new RecordingSender();
+
+        var result = await PasskeyRecovery.RequestLink("someone@example.com", _ => true, sender.Send,
+            TestContext.Current.CancellationToken);
+
+        result.AssertSuccess();
+        var request = Assert.IsType<PasskeyRecoveryRequested>(Assert.Single(sender.Sent));
+        Assert.Equal("someone@example.com", request.Email);
+    }
+
+    [Fact]
+    public async Task Should_Fail_With_RecoveryRateLimited_And_Queue_Nothing_When_Not_Permitted()
+    {
+        var sender = new RecordingSender();
+
+        var result = await PasskeyRecovery.RequestLink("someone@example.com", _ => false, sender.Send,
+            TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryRateLimited>(error.Value));
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task Should_Fail_With_ValidationError_Omitting_The_Input_And_Skip_Permit_When_Email_Is_Malformed()
+    {
+        var sender = new RecordingSender();
+        var permitAsked = false;
+
+        var result = await PasskeyRecovery.RequestLink("not-an-email", _ => permitAsked = true, sender.Send,
+            TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error =>
+        {
+            var fields = Assert.IsType<ValidationError.Fields>(error.Value);
+            Assert.DoesNotContain(fields.Errors.SelectMany(field => field.Errors),
+                message => message.Contains("not-an-email"));
+        });
+        Assert.False(permitAsked);
+        Assert.Empty(sender.Sent);
+    }
+
+    #endregion
 
     #region IssueLink Tests
 
@@ -206,6 +256,18 @@ public class PasskeyRecoveryTests
         {
             Saved = (hash, userId, expiresAt);
             return Task.FromResult(Result<Unit, StorageError>.Success(new Unit()));
+        }
+    }
+
+    private sealed class RecordingSender
+    {
+        public ImmutableArray<DomainMessage> Sent { get; private set; } = [];
+
+        public Task<Result<Unit, DeliveryError>> Send(IEnumerable<DomainMessage> messages,
+            CancellationToken cancellationToken)
+        {
+            Sent = [.. messages];
+            return Task.FromResult(Result<Unit, DeliveryError>.Success(new Unit()));
         }
     }
 
