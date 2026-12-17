@@ -209,6 +209,18 @@ public class PasskeyRecoveryTests
     }
 
     [Fact]
+    public async Task Should_Fail_With_UserNotFound_When_The_Link_User_No_Longer_Exists()
+    {
+        var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
+
+        var result = await PasskeyRecovery.Confirm(RecoveryToken.New().Encode(),
+            LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(new NotAStoredUser()),
+            Substitute.For<IPasswordlessClient>(), Now, TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<AuthError.UserNotFound>(error.Value));
+    }
+
+    [Fact]
     public async Task Should_Consume_Link_And_Return_Register_Token_When_Link_Is_Usable()
     {
         var token = RecoveryToken.New();

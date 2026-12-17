@@ -150,7 +150,6 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `TvTelemetry.RemoveSeriesSpan` | `Tv.RemoveSeries` | Web.Tv | Web |
 | `SecurityTelemetry.RegisterSpan` | `Security.Register` | Web.Security | Web |
 | `SecurityTelemetry.LoginSpan` | `Security.Login` | Web.Security | Web |
-| `SecurityTelemetry.AddCredentialSpan` | `Security.AddCredential` | Web.Security | Web |
 | `Telemetry.MessagingSendOperation` + queue | `send {queue}` (Producer) | Messaging | Web, Functions |
 | `Telemetry.MessagingProcessOperation` + queue | `process {queue}` (Consumer) | Messaging | Functions |
 

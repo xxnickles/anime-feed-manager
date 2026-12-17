@@ -5,29 +5,7 @@ namespace AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 
 public static class UserCredentialRegistration
 {
-    /// <summary>
-    ///  Creates a new Passwordless credential for an existent user
-    /// </summary>
-    /// <param name="id"></param>
-    /// <param name="userGetter"></param>
-    /// <param name="passwordlessClient"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    public static Task<Result<UserRegistrationResult, AddCredentialError>> TryAddCredential(
-        string id,
-        ExistentUserGetterById userGetter,
-        IPasswordlessClient passwordlessClient,
-        CancellationToken cancellationToken)
-    {
-       return id.ParseAsNonEmpty("Id")
-            .AsResult()
-            .MapError(error => (AddCredentialError)error)
-            .WithOperationName(nameof(UserCredentialRegistration))
-            .AddLog((logger) => logger.LogInformation("Trying to add credential for user {user.id}", id))
-            .Bind(safeId => userGetter(safeId, cancellationToken))
-            .Bind(user => TryToCreate(user, passwordlessClient, cancellationToken));
-    }
-
+    /// <summary>Requests a Passwordless register token for an existing user.</summary>
     internal static Task<Result<UserRegistrationResult, AuthError>> TryToCreate(
         StoredUser storedUser,
         IPasswordlessClient passwordlessClient,

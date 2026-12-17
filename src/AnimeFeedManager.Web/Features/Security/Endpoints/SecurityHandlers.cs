@@ -182,30 +182,4 @@ internal static class SecurityHandlers
         return new ClaimsPrincipal(
             new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
     }
-
-    internal static async Task<RazorComponentResult> AddCredential([FromForm] AddCredentialsViewModel viewModel,
-        ITableClientFactory tableClientFactory,
-        IPasswordlessClient passwordlessClient,
-        ILogger<AddCredentialPage> logger,
-        CancellationToken cancellationToken)
-    {
-        using var activity = Source.StartActivity(SecurityTelemetry.AddCredentialSpan);
-        return await UserCredentialRegistration.TryAddCredential(
-                viewModel.Id,
-                tableClientFactory.TableStorageExistentUserGetterById(),
-                passwordlessClient,
-                cancellationToken)
-            .Map(result =>
-            {
-                viewModel.Token = result.Token.Token;
-                return viewModel;
-            })
-            .MarkActivityErroredOnError()
-            .FlushLogs(logger)
-            .ToComponentResult(
-                model => [AddCredentialForm.SuccessFragment(model)],
-                error => error.ToContent(),
-                content => [AddCredentialForm.ErrorFragment(viewModel, content.Message)]
-            );
-    }
 }

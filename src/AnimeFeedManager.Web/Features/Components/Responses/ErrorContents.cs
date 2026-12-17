@@ -126,16 +126,6 @@ internal static class ErrorContents
         };
     }
 
-    extension(AddCredentialError error)
-    {
-        internal ErrorContent ToContent() => error switch
-        {
-            ValidationError validation => validation.ToContent(),
-            StorageError storage => storage.ToContent(),
-            AuthError auth => auth.ToContent()
-        };
-    }
-
     extension(RequestRecoveryLinkError error)
     {
         internal ErrorContent ToContent() => error switch

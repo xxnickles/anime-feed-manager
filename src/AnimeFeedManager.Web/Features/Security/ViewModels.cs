@@ -23,16 +23,6 @@ public sealed class RegisterViewModel
     public string? UserId { get; set; }
 }
 
-
-public sealed class AddCredentialsViewModel
-{
-
-    [Required(ErrorMessage = "Please provide an Id", AllowEmptyStrings = false)]
-    public string Id { get; set; } = string.Empty;
-
-    public string? Token { get; set; }
-}
-
 public sealed class RecoverRequestViewModel
 {
     [Required(ErrorMessage = "Please provide an Email", AllowEmptyStrings = false)]

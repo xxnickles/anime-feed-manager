@@ -34,7 +34,7 @@ The sender domain must be verified in Resend (DKIM + return-path records). SMTP 
 
 | Secret | Description |
 |--------|-------------|
-| `ADMIN_USER_ID` | Passwordless user ID for the admin user; keep secret: `/add-credential/{UserId}` accepts it unauthenticated |
+| `ADMIN_USER_ID` | Passwordless user ID for the admin user |
 | `ADMIN_EMAIL` | Admin user email address |
 
 ## GitHub Variables
