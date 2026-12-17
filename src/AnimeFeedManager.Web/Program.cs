@@ -50,7 +50,8 @@ else
         branch => branch.UseExceptionHandler("/Error", createScopeForErrors: true));
 }
 
-app.UseStatusCodePagesWithReExecute("/status-code/{0}");
+// Own scope: the re-execute is a second Blazor render, and the first render's scoped services refuse re-initialization.
+app.UseStatusCodePagesWithReExecute("/status-code/{0}", createScopeForStatusCodePages: true);
 
 // Custom middlewares to add HTMX feature to the request and control behavior of HX- related request
 app.UseHtmx();
