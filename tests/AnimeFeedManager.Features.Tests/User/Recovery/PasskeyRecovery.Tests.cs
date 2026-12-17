@@ -28,14 +28,19 @@ public class PasskeyRecoveryTests
     }
 
     [Fact]
-    public async Task Should_Fail_With_ValidationError_When_Email_Is_Malformed()
+    public async Task Should_Fail_With_ValidationError_Omitting_The_Input_When_Email_Is_Malformed()
     {
         var saver = new RecordingSaver();
 
         var result = await PasskeyRecovery.IssueLink("not-an-email", UserByEmail(AUser), saver.Save, Now,
             TestContext.Current.CancellationToken);
 
-        result.AssertOnError(error => Assert.IsAssignableFrom<ValidationError>(error.Value));
+        result.AssertOnError(error =>
+        {
+            var fields = Assert.IsType<ValidationError.Fields>(error.Value);
+            Assert.DoesNotContain(fields.Errors.SelectMany(field => field.Errors),
+                message => message.Contains("not-an-email"));
+        });
         Assert.Null(saver.Saved);
     }
 

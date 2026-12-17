@@ -34,6 +34,9 @@ public static class Telemetry
     /// <summary>Feed manager admin queries (season feed list).</summary>
     public const string TvFeedManagerQueriesSource = "AnimeFeedManager.Tv.FeedManager.Queries";
 
+    /// <summary>Passkey recovery: link email, expired link cleanup.</summary>
+    public const string UserRecoverySource = "AnimeFeedManager.User.Recovery";
+
     /// <summary>System event update/dispatch orchestration.</summary>
     public const string SystemEventsUpdateSource = "AnimeFeedManager.SystemEvents.Update";
 

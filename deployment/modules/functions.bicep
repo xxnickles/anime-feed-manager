@@ -38,6 +38,9 @@ param automatedBindingSchedule string = '0 20 5 * * *'
 @description('Cron schedule for nyaa feed settlement (NCrontab 6-field format)')
 param feedSettlementSchedule string = '0 40 6 * * *'
 
+@description('Cron schedule for expired recovery link cleanup (NCrontab 6-field format)')
+param recoveryLinkCleanupSchedule string = '0 0 7 * * *'
+
 @description('Public web app URL: SignalR CORS and email links')
 param webAppUrl string
 
@@ -152,6 +155,7 @@ resource functionAppSettings 'Microsoft.Web/sites/config@2025-03-01' = {
     ScrapingSchedule: scrapingSchedule
     AutomatedBindingSchedule: automatedBindingSchedule
     FeedSettlementSchedule: feedSettlementSchedule
+    RecoveryLinkCleanupSchedule: recoveryLinkCleanupSchedule
   }
 }
 

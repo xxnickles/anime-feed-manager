@@ -37,6 +37,7 @@ var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManag
     // Hourly locally (daily in Azure), offset from the hourly feed run at :00.
     .WithEnvironment("AutomatedBindingSchedule", "0 20 * * * *")
     .WithEnvironment("FeedSettlementSchedule", "0 40 * * * *")
+    .WithEnvironment("RecoveryLinkCleanupSchedule", "0 50 * * * *")
     .WithEnvironment("Smtp__Host", "smtp.resend.com")
     .WithEnvironment("Smtp__Port", "587")
     .WithEnvironment("Smtp__Username", "resend")

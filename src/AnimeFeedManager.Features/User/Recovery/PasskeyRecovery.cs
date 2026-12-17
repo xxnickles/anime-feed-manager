@@ -28,7 +28,7 @@ public static class PasskeyRecovery
         RecoveryLinkSaver saver,
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
-        email.ParseAsEmail()
+        ParseEmail(email)
             .AsResult()
             .MapError(error => (IssueRecoveryLinkError)error)
             .WithOperationName(nameof(IssueLink))
@@ -66,6 +66,13 @@ public static class PasskeyRecovery
             .Bind(link => userGetter(link.UserId, cancellationToken))
             .Bind(user => UserCredentialRegistration.TryToCreate(user, passwordlessClient, cancellationToken));
 
+    /// <summary>Deletes links that expired before <paramref name="now"/>; returns how many.</summary>
+    public static Task<Result<int, StorageError>> RemoveExpiredLinks(
+        ExpiredRecoveryLinksRemover remover,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        remover(now, cancellationToken);
+
     extension(Task<Result<UsableRecoveryLink, RecoveryLinkError>> link)
     {
         private Task<Result<UsableRecoveryLink, RecoveryLinkError>> Consume(RecoveryLinkConsumer consumer,
@@ -74,6 +81,11 @@ public static class PasskeyRecovery
                 .MapError(LostRaceAsInvalid)
                 .Map(_ => usable));
     }
+
+    // ParseAsEmail's message embeds the input, and validation messages get logged.
+    private static Validation<Email> ParseEmail(string email) => Email.IsEmail(email)
+        ? Validation<Email>.Valid(Email.FromString(email))
+        : Validation<Email>.Invalid("The recovery email is not a valid address");
 
     private static Result<ValidStoredUser, Warning> ToRecoverableUser(StoredUser user) => user switch
     {
