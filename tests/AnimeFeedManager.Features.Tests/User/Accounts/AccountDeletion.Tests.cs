@@ -1,4 +1,5 @@
 using AnimeFeedManager.Features.Infrastructure.Messaging;
+using AnimeFeedManager.Features.SystemEvents;
 using AnimeFeedManager.Features.User.Accounts;
 using AnimeFeedManager.Features.User.Accounts.Events;
 using AnimeFeedManager.Features.User.Accounts.Storage.Stores;
@@ -137,7 +138,71 @@ public class AccountDeletionTests
 
     #endregion
 
+    #region ReportToAdmins Tests
+
+    [Fact]
+    public async Task Should_Store_A_Completed_Admin_Event_With_The_User_Id_When_The_Purge_Succeeds()
+    {
+        var log = new CallLog();
+
+        var result = await Purged().ReportToAdmins("user-1", _ => false, log.Sender(),
+            TestContext.Current.CancellationToken);
+
+        result.AssertSuccess();
+        var notice = Assert.IsType<SystemEvent>(Assert.Single(log.Sent));
+        Assert.Equal((EventTarget.LocalStorage, EventType.Completed, nameof(AccountPurged)),
+            (notice.Target, notice.Type, notice.Payload.PayloadTypeName));
+        Assert.Equal(TargetConsumer.Admin(), notice.Consumer);
+        Assert.Contains("user-1", notice.Payload.Payload);
+        Assert.DoesNotContain("someone@example.com", notice.Payload.Payload);
+    }
+
+    [Fact]
+    public async Task Should_Store_A_Toasted_Failure_Event_When_The_Purge_Fails_Without_Retry()
+    {
+        var log = new CallLog();
+
+        var result = await FailedPurge().ReportToAdmins("user-1", _ => false, log.Sender(),
+            TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<StorageError.RequestFailed>(error));
+        var notice = Assert.IsType<SystemEvent>(Assert.Single(log.Sent));
+        Assert.Equal((EventTarget.Both, EventType.Error, nameof(AccountPurgeFailed)),
+            (notice.Target, notice.Type, notice.Payload.PayloadTypeName));
+    }
+
+    [Fact]
+    public async Task Should_Store_Nothing_When_The_Failure_Will_Be_Retried()
+    {
+        var log = new CallLog();
+
+        var result = await FailedPurge().ReportToAdmins("user-1", _ => true, log.Sender(),
+            TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<StorageError.RequestFailed>(error));
+        Assert.Empty(log.Calls);
+    }
+
+    [Fact]
+    public async Task Should_Stay_Successful_When_Storing_The_Completed_Event_Fails()
+    {
+        var log = new CallLog();
+
+        var result = await Purged().ReportToAdmins("user-1", _ => false, log.Sender(delivers: false),
+            TestContext.Current.CancellationToken);
+
+        result.AssertSuccess();
+        Assert.Equal(["send"], log.Calls);
+    }
+
+    #endregion
+
     #region Test Helpers
+
+    private static Task<Result<PurgedAccount, StorageError>> Purged() =>
+        Task.FromResult(Result<PurgedAccount, StorageError>.Success(new PurgedAccount(UserId, UserEmail)));
+
+    private static Task<Result<PurgedAccount, StorageError>> FailedPurge() => Failed<PurgedAccount>();
 
     private static UserRowRemover RowRemover(CallLog log) => (_, _) =>
     {

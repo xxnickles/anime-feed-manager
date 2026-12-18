@@ -40,6 +40,9 @@ public static class Telemetry
     /// <summary>Emailed links: recovery and registration link emails, expired link cleanup.</summary>
     public const string UserEmailLinksSource = "AnimeFeedManager.User.EmailLinks";
 
+    /// <summary>Deleted account purge and admin grant emails.</summary>
+    public const string UserAccountsSource = "AnimeFeedManager.User.Accounts";
+
     /// <summary>System event update/dispatch orchestration.</summary>
     public const string SystemEventsUpdateSource = "AnimeFeedManager.SystemEvents.Update";
 

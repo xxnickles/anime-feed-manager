@@ -5,6 +5,11 @@ public static class ContextInfo
     // Queue-trigger metadata key for the queue's own message id
     private const string MessageIdBindingKey = "Id";
 
+    private const string DequeueCountBindingKey = "DequeueCount";
+
+    // Host default queues.maxDequeueCount; host.json doesn't override it.
+    private const int MaxDequeueCount = 5;
+
     private static readonly ActivitySource Source = new(Telemetry.MessagingSource);
 
     /// <summary>Starts the <c>process {queue}</c> span: a child of the invocation span, linked to the producer's send span.</summary>
@@ -29,4 +34,13 @@ public static class ContextInfo
 
         return activity;
     }
+
+    /// <summary>Whether a throw makes the host deliver the queue message again; false when the count is unreadable.</summary>
+    public static bool HasRetriesLeft(this FunctionContext functionContext) =>
+        functionContext.BindingContext.BindingData.TryGetValue(DequeueCountBindingKey, out var count)
+        && long.TryParse(count?.ToString(), out var dequeued)
+        && dequeued < MaxDequeueCount;
 }
+
+/// <summary>Thrown after the failure is logged, so the host delivers the queue message again.</summary>
+public sealed class QueueRetryException(string message) : Exception(message);

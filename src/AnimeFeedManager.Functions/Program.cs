@@ -25,6 +25,7 @@ builder.AddServiceDefaults(
     Telemetry.TvFeedManagerSource,
     Telemetry.TvArtworkSource,
     Telemetry.UserEmailLinksSource,
+    Telemetry.UserAccountsSource,
     Telemetry.MessagingSource);
 
 builder.Services.AddOpenTelemetry()

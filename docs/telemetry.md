@@ -100,6 +100,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AnimeFeedManager.Messaging` | Queue send and process spans | Web, Functions |
 | `AnimeFeedManager.Images` | Series image provisioning | Functions |
 | `AnimeFeedManager.User.EmailLinks` | Recovery and registration link emails, expired link cleanup | Functions |
+| `AnimeFeedManager.User.Accounts` | Deleted account purge and admin grant emails | Functions |
 | `AnimeFeedManager.Web.Admin` | Admin endpoint handlers | Web |
 | `AnimeFeedManager.Web.Security` | Auth, recovery and passkey endpoint handlers | Web |
 | `AnimeFeedManager.Web.Tv` | TV library/subscription endpoint handlers | Web |
@@ -121,6 +122,8 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `EmailLinkTelemetry.SendRecoveryLinkSpan` | `User.EmailLinks.SendRecoveryLink` | User.EmailLinks | Functions |
 | `EmailLinkTelemetry.SendRegistrationLinkSpan` | `User.EmailLinks.SendRegistrationLink` | User.EmailLinks | Functions |
 | `EmailLinkTelemetry.CleanupSpan` | `User.EmailLinks.Cleanup` | User.EmailLinks | Functions |
+| `AccountTelemetry.PurgeSpan` | `User.Accounts.Purge` | User.Accounts | Functions |
+| `AccountTelemetry.NotifyAdminGrantedSpan` | `User.Accounts.NotifyAdminGranted` | User.Accounts | Functions |
 | `FeedManagerTelemetry.BindSeriesSpan` | `Tv.FeedManager.BindSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.BackfillSeriesSpan` | `Tv.FeedManager.BackfillSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.AutomatedBindingSpan` | `Tv.FeedManager.AutomatedBinding` | Tv.FeedManager | Functions |

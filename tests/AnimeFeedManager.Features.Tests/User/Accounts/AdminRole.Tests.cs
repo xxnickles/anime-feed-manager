@@ -1,3 +1,4 @@
+using AnimeFeedManager.Features.SystemEvents;
 using AnimeFeedManager.Features.User.Accounts;
 using AnimeFeedManager.Features.User.Accounts.Events;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
@@ -21,7 +22,8 @@ public class AdminRoleTests
         result.AssertOnSuccess(user => Assert.Equal(UserRole.Admin(), user.Role));
         Assert.Equal(["update", "send"], log.Calls);
         Assert.Equal(UserRole.Admin(), updater.Role);
-        Assert.Equal("someone@example.com", Assert.IsType<AdminRoleGranted>(Assert.Single(log.Sent)).Email);
+        var message = Assert.IsType<AdminRoleGranted>(Assert.Single(log.Sent));
+        Assert.Equal(("user-1", "someone@example.com"), (message.UserId, message.Email));
     }
 
     [Fact]
@@ -96,6 +98,52 @@ public class AdminRoleTests
 
         result.AssertOnError(error => Assert.IsType<StorageError.RequestFailed>(error.Value));
         Assert.Equal(["update"], log.Calls);
+    }
+
+    [Fact]
+    public void Should_Parse_The_Grant_When_Message_Is_Valid()
+    {
+        var result = AdminRole.ParseGrant(new AdminRoleGranted("user-1", "someone@example.com")).AsResult();
+
+        result.AssertOnSuccess(admin => Assert.Equal(new GrantedAdmin(UserId, UserEmail), admin));
+    }
+
+    [Fact]
+    public void Should_Fail_With_ValidationError_Omitting_The_Input_When_Grant_Email_Is_Malformed()
+    {
+        var result = AdminRole.ParseGrant(new AdminRoleGranted("user-1", "not-an-email")).AsResult();
+
+        result.AssertOnError(fields => Assert.DoesNotContain(fields.Errors.SelectMany(field => field.Errors),
+            message => message.Contains("not-an-email")));
+    }
+
+    [Fact]
+    public async Task Should_Store_A_Completed_Admin_Event_When_The_Grant_Notice_Was_Sent()
+    {
+        var log = new CallLog();
+        var notice = Task.FromResult(Result<GrantedAdmin, StorageError>.Success(new GrantedAdmin(UserId, UserEmail)));
+
+        var result = await notice.ReportToAdmins("user-1", log.Sender(), TestContext.Current.CancellationToken);
+
+        result.AssertSuccess();
+        var stored = Assert.IsType<SystemEvent>(Assert.Single(log.Sent));
+        Assert.Equal((EventTarget.LocalStorage, EventType.Completed, nameof(AdminRoleGrantNotified)),
+            (stored.Target, stored.Type, stored.Payload.PayloadTypeName));
+        Assert.DoesNotContain("someone@example.com", stored.Payload.Payload);
+    }
+
+    [Fact]
+    public async Task Should_Store_A_Toasted_Failure_Event_When_The_Grant_Notice_Failed()
+    {
+        var log = new CallLog();
+
+        var result = await Failed<GrantedAdmin>().ReportToAdmins("user-1", log.Sender(),
+            TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<StorageError.RequestFailed>(error));
+        var stored = Assert.IsType<SystemEvent>(Assert.Single(log.Sent));
+        Assert.Equal((EventTarget.Both, EventType.Error, nameof(AdminRoleGrantNoticeFailed)),
+            (stored.Target, stored.Type, stored.Payload.PayloadTypeName));
     }
 
     private sealed class RecordingUpdater(CallLog log)

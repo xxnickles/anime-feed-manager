@@ -3,6 +3,7 @@ using AnimeFeedManager.Features.Tv.Subscriptions.Storage.Stores;
 using AnimeFeedManager.Features.User.Accounts.Events;
 using AnimeFeedManager.Features.User.Accounts.Storage.Stores;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
+using static AnimeFeedManager.Features.User.Accounts.AccountNotices;
 
 namespace AnimeFeedManager.Features.User.Accounts;
 
@@ -51,6 +52,27 @@ public static class AccountDeletion
             .Bind(account => indexReleaser(account.Email, account.UserId, cancellationToken).Map(_ => account))
             .Bind(account => subscriptionsPurger(account.UserId, cancellationToken).Map(_ => account))
             .Bind(account => eventsPurger(account.UserId, cancellationToken).Map(_ => account));
+
+    extension<TError>(Task<Result<PurgedAccount, TError>> purge)
+    {
+        /// <summary>
+        /// Stores the outcome as an admin event; a failure <paramref name="willRetry"/> accepts stores nothing, since a later
+        /// attempt reports. A failed event send is logged, never turned into a failure.
+        /// </summary>
+        public Task<Result<PurgedAccount, TError>> ReportToAdmins(
+            string userId,
+            Func<TError, bool> willRetry,
+            DomainCollectionSender sender,
+            CancellationToken cancellationToken) =>
+            purge
+                .Bind(account => SendKeeping(sender,
+                    AdminEvent(EventTarget.LocalStorage, EventType.Completed, new AccountPurged(account.UserId)),
+                    Result<PurgedAccount, TError>.Success(account), cancellationToken))
+                .BindOnErrorWhen(error => SendKeeping(sender,
+                        AdminEvent(EventTarget.Both, EventType.Error, new AccountPurgeFailed(userId)),
+                        Result<PurgedAccount, TError>.Failure(error), cancellationToken),
+                    error => !willRetry(error));
+    }
 
     private static Result<ValidStoredUser, AccountError> Removable(StoredUser user) => user switch
     {
