@@ -31,12 +31,12 @@ public closed record AuthError(string Message) : DomainError(Message)
 
     public sealed record UserAlreadyExists(Email Email) : AuthError($"Email '{Email}' already exist in the system");
 
-    public sealed record RecoveryLinkInvalid() : AuthError("Recovery link is invalid or has already been used")
+    public sealed record EmailLinkInvalid() : AuthError("Email link is invalid or has already been used")
     {
         public override Action<ILogger> LogAction() => logger => logger.LogWarning("{domain_error.message}", Message);
     }
 
-    public sealed record RecoveryLinkExpired() : AuthError("Recovery link has expired")
+    public sealed record EmailLinkExpired() : AuthError("Email link has expired")
     {
         public override Action<ILogger> LogAction() => logger => logger.LogWarning("{domain_error.message}", Message);
     }

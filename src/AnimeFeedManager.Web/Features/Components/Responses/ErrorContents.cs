@@ -64,10 +64,10 @@ internal static class ErrorContents
                 TextBody("This passkey is already registered.")),
             AuthError.UserAlreadyExists => new ErrorContent(StatusCodes.Status409Conflict, ToastType.Warning,
                 TextBody("An account with this email already exists.")),
-            AuthError.RecoveryLinkInvalid => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
-                TextBody("This recovery link is invalid or has already been used.")),
-            AuthError.RecoveryLinkExpired => new ErrorContent(StatusCodes.Status410Gone, ToastType.Warning,
-                TextBody("This recovery link has expired.")),
+            AuthError.EmailLinkInvalid => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
+                TextBody("This link is invalid or has already been used.")),
+            AuthError.EmailLinkExpired => new ErrorContent(StatusCodes.Status410Gone, ToastType.Warning,
+                TextBody("This link has expired.")),
             AuthError.RecoveryRateLimited => new ErrorContent(StatusCodes.Status429TooManyRequests, ToastType.Warning,
                 TextBody("Too many recovery requests. Try again in a few minutes."))
         };

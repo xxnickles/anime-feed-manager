@@ -98,7 +98,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AnimeFeedManager.Tv.FeedManager.Queries` | Feed manager admin queries and the public release listing | Web |
 | `AnimeFeedManager.Messaging` | Queue send and process spans | Web, Functions |
 | `AnimeFeedManager.Images` | Series image provisioning | Functions |
-| `AnimeFeedManager.User.Recovery` | Passkey recovery email and expired link cleanup | Functions |
+| `AnimeFeedManager.User.EmailLinks` | Recovery and registration link emails, expired link cleanup | Functions |
 | `AnimeFeedManager.Web.Admin` | Admin endpoint handlers | Web |
 | `AnimeFeedManager.Web.Security` | Auth, recovery and passkey endpoint handlers | Web |
 | `AnimeFeedManager.Web.Tv` | TV library/subscription endpoint handlers | Web |
@@ -117,8 +117,8 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `TvSubscriptionsTelemetry.NotifyUserSpan` | `Tv.Subscriptions.NotifyUser` | Tv.Subscriptions.Feed | Functions |
 | `ImagesTelemetry.DownloadSpan` | `Images.Download` (child of `Tv.Library.Import`) | Images | Functions |
 | `SystemEventsTelemetry.UpdateSpan` | `SystemEvents.Update` | SystemEvents.Update | Functions |
-| `RecoveryTelemetry.SendLinkSpan` | `User.Recovery.SendLink` | User.Recovery | Functions |
-| `RecoveryTelemetry.CleanupLinksSpan` | `User.Recovery.CleanupLinks` | User.Recovery | Functions |
+| `EmailLinkTelemetry.SendRecoveryLinkSpan` | `User.EmailLinks.SendRecoveryLink` | User.EmailLinks | Functions |
+| `EmailLinkTelemetry.CleanupSpan` | `User.EmailLinks.Cleanup` | User.EmailLinks | Functions |
 | `FeedManagerTelemetry.BindSeriesSpan` | `Tv.FeedManager.BindSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.BackfillSeriesSpan` | `Tv.FeedManager.BackfillSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.AutomatedBindingSpan` | `Tv.FeedManager.AutomatedBinding` | Tv.FeedManager | Functions |
@@ -133,7 +133,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AdminTelemetry.TriggerFeedNotificationsSpan` | `Admin.TriggerFeedNotifications` | Web.Admin | Web |
 | `AdminTelemetry.TriggerAutomatedBindingSpan` | `Admin.TriggerAutomatedBinding` | Web.Admin | Web |
 | `AdminTelemetry.TriggerFeedSettlementSpan` | `Admin.TriggerFeedSettlement` | Web.Admin | Web |
-| `AdminTelemetry.TriggerRecoveryLinkCleanupSpan` | `Admin.TriggerRecoveryLinkCleanup` | Web.Admin | Web |
+| `AdminTelemetry.TriggerEmailLinkCleanupSpan` | `Admin.TriggerEmailLinkCleanup` | Web.Admin | Web |
 | `AdminTelemetry.SetFeaturedSeasonSpan` | `Admin.SetFeaturedSeason` | Web.Admin | Web |
 | `AdminTelemetry.LibraryScrapSummarySpan` | `Admin.LibraryScrapSummary` | Web.Admin | Web |
 | `AdminTelemetry.NotificationSummarySpan` | `Admin.NotificationSummary` | Web.Admin | Web |
@@ -207,7 +207,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `notification.count` | Notifications sent. |
 | `notification.user_count` | Users to be notified. |
 | `schedule.next_run` | Next timer fire time. |
-| `recovery.deleted_count` | Expired recovery links deleted by a cleanup run. |
+| `email_link.deleted_count` | Expired email links deleted by a cleanup run. |
 | `feed.title` | Feed title of a show. |
 | `nyaa.group` | Fansub group of a nyaa binding. |
 | `nyaa.release_title` | Group's release title of a nyaa binding. |

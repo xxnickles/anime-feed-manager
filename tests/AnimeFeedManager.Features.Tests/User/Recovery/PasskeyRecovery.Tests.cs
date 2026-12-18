@@ -1,6 +1,7 @@
 using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
+using AnimeFeedManager.Features.User.EmailLinks;
 using AnimeFeedManager.Features.User.Recovery;
 using AnimeFeedManager.Features.User.Recovery.Events;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
@@ -120,31 +121,31 @@ public class PasskeyRecoveryTests
         var result = await PasskeyRecovery.Inspect("garbage", LinkGetter(new NoRecoveryLink()), Now,
             TestContext.Current.CancellationToken);
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkInvalid>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkInvalid>(error.Value));
     }
 
     [Fact]
     public async Task Should_Report_Invalid_When_No_Link_Is_Stored()
     {
-        var result = await PasskeyRecovery.Inspect(RecoveryToken.New().Encode(), LinkGetter(new NoRecoveryLink()),
+        var result = await PasskeyRecovery.Inspect(EmailLinkToken.New().Encode(), LinkGetter(new NoRecoveryLink()),
             Now, TestContext.Current.CancellationToken);
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkInvalid>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkInvalid>(error.Value));
     }
 
     [Fact]
     public async Task Should_Report_Expired_When_Link_Expires_At_The_Current_Time()
     {
-        var result = await PasskeyRecovery.Inspect(RecoveryToken.New().Encode(), LinkGetter(StoredLink(expiresAt: Now)),
+        var result = await PasskeyRecovery.Inspect(EmailLinkToken.New().Encode(), LinkGetter(StoredLink(expiresAt: Now)),
             Now, TestContext.Current.CancellationToken);
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkExpired>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkExpired>(error.Value));
     }
 
     [Fact]
     public async Task Should_Return_Usable_Link_When_It_Has_Not_Expired()
     {
-        var token = RecoveryToken.New();
+        var token = EmailLinkToken.New();
 
         var result = await PasskeyRecovery.Inspect(token.Encode(), LinkGetter(StoredLink(Now.AddMinutes(1))), Now,
             TestContext.Current.CancellationToken);
@@ -164,19 +165,19 @@ public class PasskeyRecoveryTests
     [Fact]
     public async Task Should_Return_Link_User_When_Link_Is_Usable()
     {
-        var result = await PasskeyRecovery.Enrollee(RecoveryToken.New().Encode(),
+        var result = await PasskeyRecovery.Enrollee(EmailLinkToken.New().Encode(),
             LinkGetter(StoredLink(Now.AddMinutes(1))), UserById(AUser), Now, TestContext.Current.CancellationToken);
 
         result.AssertOnSuccess(user => Assert.Equal(AUser, user));
     }
 
     [Fact]
-    public async Task Should_Fail_With_RecoveryLinkExpired_When_Finding_Enrollee_For_Expired_Link()
+    public async Task Should_Fail_With_EmailLinkExpired_When_Finding_Enrollee_For_Expired_Link()
     {
-        var result = await PasskeyRecovery.Enrollee(RecoveryToken.New().Encode(),
+        var result = await PasskeyRecovery.Enrollee(EmailLinkToken.New().Encode(),
             LinkGetter(StoredLink(Now.AddMinutes(-1))), UserById(AUser), Now, TestContext.Current.CancellationToken);
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkExpired>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkExpired>(error.Value));
     }
 
     #endregion
@@ -190,7 +191,7 @@ public class PasskeyRecoveryTests
 
         var result = await Confirm(StoredLink(Now.AddMinutes(-1)), consumer, UserById(AUser), new InMemoryPasskeys([]));
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkExpired>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkExpired>(error.Value));
         Assert.False(consumer.Called);
     }
 
@@ -200,11 +201,11 @@ public class PasskeyRecoveryTests
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
         var passkeys = new InMemoryPasskeys([]);
 
-        var result = await PasskeyRecovery.Confirm(RecoveryToken.New().Encode(), NoEmptyString.FromString("user-2"),
+        var result = await PasskeyRecovery.Confirm(EmailLinkToken.New().Encode(), NoEmptyString.FromString("user-2"),
             TestPasskeys.Passkey(1), LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser),
             passkeys.Add, Now, TestContext.Current.CancellationToken);
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkInvalid>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkInvalid>(error.Value));
         Assert.False(consumer.Called);
         Assert.Empty(passkeys.Stored);
     }
@@ -223,7 +224,7 @@ public class PasskeyRecoveryTests
 
         var result = await Confirm(StoredLink(Now.AddMinutes(1)), consumer, UserById(AUser), new InMemoryPasskeys([]));
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkInvalid>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkInvalid>(error.Value));
     }
 
     [Fact]
@@ -263,7 +264,7 @@ public class PasskeyRecoveryTests
     [Fact]
     public async Task Should_Consume_Link_And_Store_Passkey_When_Link_Is_Usable()
     {
-        var token = RecoveryToken.New();
+        var token = EmailLinkToken.New();
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
         var passkeys = new InMemoryPasskeys([]);
 
@@ -282,7 +283,7 @@ public class PasskeyRecoveryTests
 
     private static Task<Result<ValidStoredUser, RecoveryLinkError>> Confirm(StoredRecoveryLink link,
         RecordingConsumer consumer, ExistentUserGetterById userGetter, InMemoryPasskeys passkeys) =>
-        PasskeyRecovery.Confirm(RecoveryToken.New().Encode(), AUser.UserId, TestPasskeys.Passkey(1), LinkGetter(link),
+        PasskeyRecovery.Confirm(EmailLinkToken.New().Encode(), AUser.UserId, TestPasskeys.Passkey(1), LinkGetter(link),
             consumer.Consume, userGetter, passkeys.Add, Now, TestContext.Current.CancellationToken);
 
     private static ValidStoredUser AUser =>
@@ -302,9 +303,9 @@ public class PasskeyRecoveryTests
 
     private sealed class RecordingSaver
     {
-        public (RecoveryTokenHash Hash, NoEmptyString UserId, DateTimeOffset ExpiresAt)? Saved { get; private set; }
+        public (EmailLinkTokenHash Hash, NoEmptyString UserId, DateTimeOffset ExpiresAt)? Saved { get; private set; }
 
-        public Task<Result<Unit, StorageError>> Save(RecoveryTokenHash hash, NoEmptyString userId,
+        public Task<Result<Unit, StorageError>> Save(EmailLinkTokenHash hash, NoEmptyString userId,
             DateTimeOffset expiresAt, CancellationToken cancellationToken)
         {
             Saved = (hash, userId, expiresAt);
@@ -326,11 +327,11 @@ public class PasskeyRecoveryTests
 
     private sealed class RecordingConsumer(Result<Unit, StorageError> outcome)
     {
-        public (RecoveryTokenHash Hash, ETag ETag)? ConsumedWith { get; private set; }
+        public (EmailLinkTokenHash Hash, ETag ETag)? ConsumedWith { get; private set; }
 
         public bool Called => ConsumedWith is not null;
 
-        public Task<Result<Unit, StorageError>> Consume(RecoveryTokenHash hash, ETag etag,
+        public Task<Result<Unit, StorageError>> Consume(EmailLinkTokenHash hash, ETag etag,
             CancellationToken cancellationToken)
         {
             ConsumedWith = (hash, etag);

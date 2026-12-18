@@ -1,16 +1,16 @@
 using System.Buffers.Text;
-using AnimeFeedManager.Features.User.Recovery;
+using AnimeFeedManager.Features.User.EmailLinks;
 
-namespace AnimeFeedManager.Features.Tests.User.Recovery;
+namespace AnimeFeedManager.Features.Tests.User.EmailLinks;
 
-public class RecoveryTokenTests
+public class EmailLinkTokenTests
 {
     [Fact]
     public void Should_Produce_Same_Hash_When_Encoded_Token_Is_Parsed_Back()
     {
-        var token = RecoveryToken.New();
+        var token = EmailLinkToken.New();
 
-        var parsed = RecoveryToken.Parse(token.Encode()).AsResult();
+        var parsed = EmailLinkToken.Parse(token.Encode()).AsResult();
 
         parsed.AssertOnSuccess(p => Assert.Equal(token.Hash, p.Hash));
     }
@@ -18,7 +18,7 @@ public class RecoveryTokenTests
     [Fact]
     public void Should_Hash_To_Lowercase_Hex_Sha256_When_Token_Is_Created()
     {
-        var hash = RecoveryToken.New().Hash.Value;
+        var hash = EmailLinkToken.New().Hash.Value;
 
         Assert.Equal(64, hash.Length);
         Assert.Matches("^[0-9a-f]+$", hash);
@@ -27,7 +27,7 @@ public class RecoveryTokenTests
     [Fact]
     public void Should_Produce_Different_Tokens_When_Created_Twice()
     {
-        Assert.NotEqual(RecoveryToken.New().Encode(), RecoveryToken.New().Encode());
+        Assert.NotEqual(EmailLinkToken.New().Encode(), EmailLinkToken.New().Encode());
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public class RecoveryTokenTests
     [InlineData("not a token!")]
     public void Should_Reject_Value_When_It_Is_Not_Base64Url(string value)
     {
-        RecoveryToken.Parse(value).AsResult().AssertError();
+        EmailLinkToken.Parse(value).AsResult().AssertError();
     }
 
     [Theory]
@@ -46,6 +46,6 @@ public class RecoveryTokenTests
     {
         var value = Base64Url.EncodeToString(new byte[byteLength]);
 
-        RecoveryToken.Parse(value).AsResult().AssertError();
+        EmailLinkToken.Parse(value).AsResult().AssertError();
     }
 }

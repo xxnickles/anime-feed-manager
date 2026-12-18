@@ -1,5 +1,6 @@
 using AnimeFeedManager.Features.Common;
 using AnimeFeedManager.Features.Infrastructure.Email;
+using AnimeFeedManager.Features.User.EmailLinks;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
 using AnimeFeedManager.Features.User.Recovery;
 using AnimeFeedManager.Features.User.Recovery.Events;
@@ -14,7 +15,7 @@ internal partial union RecoveryEmailError(ValidationError, StorageError, Warning
 
 public class OnPasskeyRecoveryRequested
 {
-    private static readonly ActivitySource Source = new(Telemetry.UserRecoverySource);
+    private static readonly ActivitySource Source = new(Telemetry.UserEmailLinksSource);
 
     private readonly ITableClientFactory _tableClientFactory;
     private readonly IEmailNotificationSender _emailSender;
@@ -41,7 +42,7 @@ public class OnPasskeyRecoveryRequested
         CancellationToken cancellationToken)
     {
         using var processActivity = request.StartProcessActivity(functionContext);
-        using var activity = Source.StartActivity(RecoveryTelemetry.SendLinkSpan);
+        using var activity = Source.StartActivity(EmailLinkTelemetry.SendRecoveryLinkSpan);
         await PasskeyRecovery.IssueLink(
                 request.Email,
                 _tableClientFactory.TableStorageExistentUserGetterByEmail(),

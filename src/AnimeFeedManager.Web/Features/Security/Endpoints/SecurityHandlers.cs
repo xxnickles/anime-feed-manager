@@ -7,6 +7,7 @@ using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
 using AnimeFeedManager.Features.User.Passkeys;
 using AnimeFeedManager.Features.User.Passkeys.Storage.Stores;
 using AnimeFeedManager.Features.User.Recovery;
+using AnimeFeedManager.Features.User.EmailLinks.Storage.Stores;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
 using AnimeFeedManager.Web.Features.Security.Identity;
 using AnimeFeedManager.Web.Htmx.Static;
@@ -193,7 +194,7 @@ internal static class SecurityHandlers
                 attested.UserId,
                 attested.Passkey,
                 tableClientFactory.TableStorageRecoveryLinkGetter(),
-                tableClientFactory.TableStorageRecoveryLinkConsumer(),
+                tableClientFactory.TableStorageEmailLinkConsumer(),
                 tableClientFactory.TableStorageExistentUserGetterById(),
                 tableClientFactory.TableStoragePasskeyAdder(),
                 DateTimeOffset.UtcNow,

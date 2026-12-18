@@ -1,4 +1,6 @@
 using AnimeFeedManager.Features.User.Authentication;
+using AnimeFeedManager.Features.User.EmailLinks;
+using AnimeFeedManager.Features.User.EmailLinks.Storage.Stores;
 using AnimeFeedManager.Features.User.Passkeys;
 using AnimeFeedManager.Features.User.Passkeys.Storage.Stores;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
@@ -19,10 +21,10 @@ public partial union RequestRecoveryLinkError(ValidationError, AuthError, Delive
 /// <summary>Whether another recovery request for <paramref name="email"/> is allowed right now.</summary>
 public delegate bool RecoveryRequestPermit(Email email);
 
-public sealed record RecoveryLinkIssued(Email Email, NoEmptyString UserId, RecoveryToken Token, DateTimeOffset ExpiresAt);
+public sealed record RecoveryLinkIssued(Email Email, NoEmptyString UserId, EmailLinkToken Token, DateTimeOffset ExpiresAt);
 
 /// <summary>A recovery link that exists and has not expired.</summary>
-public sealed record UsableRecoveryLink(RecoveryTokenHash Hash, NoEmptyString UserId, ETag ETag);
+public sealed record UsableRecoveryLink(EmailLinkTokenHash Hash, NoEmptyString UserId, ETag ETag);
 
 public static class PasskeyRecovery
 {
@@ -62,9 +64,9 @@ public static class PasskeyRecovery
         RecoveryLinkGetter getter,
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
-        RecoveryToken.Parse(token)
+        EmailLinkToken.Parse(token)
             .AsResult()
-            .MapError(_ => (RecoveryLinkError)(AuthError)new AuthError.RecoveryLinkInvalid())
+            .MapError(_ => (RecoveryLinkError)(AuthError)new AuthError.EmailLinkInvalid())
             .WithOperationName(nameof(Inspect))
             .Bind(parsed => getter(parsed.Hash, cancellationToken)
                 .Map(link => (Hash: parsed.Hash, Link: link)))
@@ -83,14 +85,14 @@ public static class PasskeyRecovery
 
     /// <summary>
     /// Consumes the link and stores <paramref name="passkey"/> for its user; fails with
-    /// <see cref="AuthError.RecoveryLinkInvalid"/> when the passkey was created for someone else.
+    /// <see cref="AuthError.EmailLinkInvalid"/> when the passkey was created for someone else.
     /// </summary>
     public static Task<Result<ValidStoredUser, RecoveryLinkError>> Confirm(
         string token,
         NoEmptyString passkeyOwner,
         StoredPasskey passkey,
         RecoveryLinkGetter getter,
-        RecoveryLinkConsumer consumer,
+        EmailLinkConsumer consumer,
         ExistentUserGetterById userGetter,
         PasskeyAdder passkeyAdder,
         DateTimeOffset now,
@@ -105,16 +107,9 @@ public static class PasskeyRecovery
                 .MapError(AsLinkError)
                 .Map(_ => user));
 
-    /// <summary>Deletes links that expired before <paramref name="now"/>; returns how many.</summary>
-    public static Task<Result<int, StorageError>> RemoveExpiredLinks(
-        ExpiredRecoveryLinksRemover remover,
-        DateTimeOffset now,
-        CancellationToken cancellationToken) =>
-        remover(now, cancellationToken);
-
     extension(Task<Result<UsableRecoveryLink, RecoveryLinkError>> link)
     {
-        private Task<Result<UsableRecoveryLink, RecoveryLinkError>> Consume(RecoveryLinkConsumer consumer,
+        private Task<Result<UsableRecoveryLink, RecoveryLinkError>> Consume(EmailLinkConsumer consumer,
             CancellationToken cancellationToken) =>
             link.Bind(usable => consumer(usable.Hash, usable.ETag, cancellationToken)
                 .MapError(LostRaceAsInvalid)
@@ -122,7 +117,7 @@ public static class PasskeyRecovery
     }
 
     private static Result<UsableRecoveryLink, AuthError> OwnedBy(UsableRecoveryLink link, NoEmptyString passkeyOwner) =>
-        link.UserId.Equals(passkeyOwner) ? link : new AuthError.RecoveryLinkInvalid();
+        link.UserId.Equals(passkeyOwner) ? link : new AuthError.EmailLinkInvalid();
 
     private static Task<Result<ValidStoredUser, RecoveryLinkError>> FindLinkUser(UsableRecoveryLink link,
         ExistentUserGetterById userGetter, CancellationToken cancellationToken) =>
@@ -163,23 +158,23 @@ public static class PasskeyRecovery
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var token = RecoveryToken.New();
+        var token = EmailLinkToken.New();
         var expiresAt = now + LinkLifetime;
         return saver(token.Hash, user.UserId, expiresAt, cancellationToken)
             .Map(_ => new RecoveryLinkIssued(user.Email, user.UserId, token, expiresAt));
     }
 
-    private static Result<UsableRecoveryLink, AuthError> ToUsable(StoredRecoveryLink link, RecoveryTokenHash hash,
+    private static Result<UsableRecoveryLink, AuthError> ToUsable(StoredRecoveryLink link, EmailLinkTokenHash hash,
         DateTimeOffset now) => link switch
     {
         FoundRecoveryLink found when found.ExpiresAt > now => new UsableRecoveryLink(hash, found.UserId, found.ETag),
-        FoundRecoveryLink => new AuthError.RecoveryLinkExpired(),
-        NoRecoveryLink => new AuthError.RecoveryLinkInvalid()
+        FoundRecoveryLink => new AuthError.EmailLinkExpired(),
+        NoRecoveryLink => new AuthError.EmailLinkInvalid()
     };
 
     // Another request consumed the link between the read and the delete.
     private static RecoveryLinkError LostRaceAsInvalid(StorageError error) =>
         error is StorageError.Conflict or StorageError.NotFound
-            ? (AuthError)new AuthError.RecoveryLinkInvalid()
+            ? (AuthError)new AuthError.EmailLinkInvalid()
             : error;
 }
