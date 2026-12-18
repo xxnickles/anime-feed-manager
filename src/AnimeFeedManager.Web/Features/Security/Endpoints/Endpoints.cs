@@ -20,5 +20,7 @@ internal static class Endpoints
         group.MapPost(PasskeyList.RenameRoute, PasskeyHandlers.RenamePasskey).RequireAuthorization();
         group.MapPost(PasskeyList.AddRoute, PasskeyHandlers.StartAddPasskey).RequireAuthorization();
         group.MapPost(PasskeyHandlers.CompleteAddRoute, PasskeyHandlers.CompleteAddPasskey).RequireAuthorization();
+
+        group.MapPost(AccountDeletionSection.DeleteRoute, AccountHandlers.DeleteOwnAccount).RequireAuthorization();
     }
 }

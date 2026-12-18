@@ -140,6 +140,9 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AdminTelemetry.TriggerAutomatedBindingSpan` | `Admin.TriggerAutomatedBinding` | Web.Admin | Web |
 | `AdminTelemetry.TriggerFeedSettlementSpan` | `Admin.TriggerFeedSettlement` | Web.Admin | Web |
 | `AdminTelemetry.TriggerEmailLinkCleanupSpan` | `Admin.TriggerEmailLinkCleanup` | Web.Admin | Web |
+| `AdminTelemetry.FindAccountSpan` | `Admin.FindAccount` | Web.Admin | Web |
+| `AdminTelemetry.ChangeAccountRoleSpan` | `Admin.ChangeAccountRole` | Web.Admin | Web |
+| `AdminTelemetry.RemoveAccountSpan` | `Admin.RemoveAccount` | Web.Admin | Web |
 | `AdminTelemetry.SetFeaturedSeasonSpan` | `Admin.SetFeaturedSeason` | Web.Admin | Web |
 | `AdminTelemetry.RegenerateFeaturedArtworkSpan` | `Admin.RegenerateFeaturedArtwork` | Web.Admin | Web |
 | `AdminTelemetry.LibraryScrapSummarySpan` | `Admin.LibraryScrapSummary` | Web.Admin | Web |
@@ -171,6 +174,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `SecurityTelemetry.PasskeyAddSpan` | `Security.PasskeyAdd` | Web.Security | Web |
 | `SecurityTelemetry.PasskeyRenameSpan` | `Security.PasskeyRename` | Web.Security | Web |
 | `SecurityTelemetry.SeasonWallSpan` | `Security.SeasonWall` | Web.Security | Web |
+| `SecurityTelemetry.AccountDeleteSpan` | `Security.AccountDelete` | Web.Security | Web |
 | `Telemetry.MessagingSendOperation` + queue | `send {queue}` (Producer) | Messaging | Web, Functions |
 | `Telemetry.MessagingProcessOperation` + queue | `process {queue}` (Consumer) | Messaging | Functions |
 

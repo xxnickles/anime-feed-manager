@@ -1,6 +1,7 @@
 using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.Scrapping;
 using AnimeFeedManager.Features.Tv.Subscriptions.Management;
+using AnimeFeedManager.Features.User.Accounts;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 using AnimeFeedManager.Features.User.Recovery;
@@ -70,6 +71,19 @@ internal static class ErrorContents
                 TextBody("This link has expired.")),
             AuthError.EmailLinkRateLimited => new ErrorContent(StatusCodes.Status429TooManyRequests, ToastType.Warning,
                 TextBody("Too many requests. Try again in a few minutes."))
+        };
+    }
+
+    extension(AccountError error)
+    {
+        internal ErrorContent ToContent() => error switch
+        {
+            AccountError.AccountNotFound => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
+                TextBody("No account matches these details.")),
+            AccountError.AdminNotRemovable => new ErrorContent(StatusCodes.Status403Forbidden, ToastType.Warning,
+                TextBody("Admin accounts can't be removed. Revoke the admin role first.")),
+            AccountError.OwnRoleUnchangeable => new ErrorContent(StatusCodes.Status403Forbidden, ToastType.Warning,
+                TextBody("You can't change your own role."))
         };
     }
 

@@ -250,7 +250,7 @@ internal static class SecurityHandlers
 
     // Auth-state transitions full-reload (HX-Redirect) for htmx so the shell rebuilds with the
     // now-authenticated nav; a normal browser request gets a local redirect.
-    private static IResult Redirect(HttpContext httpContext, string localPath)
+    internal static IResult Redirect(HttpContext httpContext, string localPath)
     {
         if (!httpContext.IsHtmxRequest())
             return Results.LocalRedirect(localPath);

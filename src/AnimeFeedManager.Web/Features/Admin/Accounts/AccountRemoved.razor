@@ -1,0 +1,17 @@
+<div id="@AccountPanel.Id" class="card bg-base-200 shadow-sm max-w-2xl">
+    <div class="card-body gap-2">
+        <h2 class="card-title text-lg">Account removed</h2>
+        <p class="text-sm text-base-content/70">
+            Its data is being deleted in the background; the owner gets an email and the outcome lands in the event history.
+        </p>
+        <a href="/admin" class="btn btn-sm btn-outline w-fit">Back to admin</a>
+    </div>
+</div>
+
+@code {
+    public static RenderFragment AsRenderFragment() => builder =>
+    {
+        builder.OpenComponent<AccountRemoved>(0);
+        builder.CloseComponent();
+    };
+}

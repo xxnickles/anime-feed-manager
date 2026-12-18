@@ -20,6 +20,9 @@ internal static class Endpoints
 
         var accountsGroup = adminGroup.MapGroup("/accounts");
         accountsGroup.MapPost("/cleanup-email-links", AccountAdminHandlers.TriggerEmailLinkCleanup);
+        accountsGroup.MapPost("/find", AccountAdminHandlers.FindAccount);
+        accountsGroup.MapPost("/role", AccountAdminHandlers.ChangeAccountRole);
+        accountsGroup.MapPost("/remove", AccountAdminHandlers.RemoveAccount);
 
         var feedsGroup = adminGroup.MapGroup("/feeds");
         feedsGroup.MapPost("/bind", FeedManagerHandlers.Bind);

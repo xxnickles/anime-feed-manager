@@ -1,0 +1,74 @@
+@using AnimeFeedManager.Features.User.Accounts
+
+<div id="@Id" class="card bg-base-200 shadow-sm max-w-2xl">
+    <div class="card-body gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+            <h2 class="card-title text-lg break-all">@Account.Email</h2>
+            <span class="badge badge-sm @(IsAdmin ? "badge-primary" : "badge-ghost")">@Account.Role</span>
+            @if (IsSelf)
+            {
+                <span class="badge badge-sm badge-soft badge-info">You</span>
+            }
+        </div>
+
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            <dt class="text-base-content/60">User id</dt>
+            <dd class="font-mono break-all">@Account.UserId</dd>
+            <dt class="text-base-content/60">Passkeys</dt>
+            <dd>@Account.PasskeyCount</dd>
+        </dl>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <form hx-post="@AccountRoutes.Role"
+                  hx-target="@($"#{Id}")"
+                  hx-swap="outerHTML"
+                  hx-indicator="#account-loader"
+                  hx-confirm="@RoleConfirm">
+                <input type="hidden" name="@nameof(AccountRoleViewModel.UserId)" value="@Account.UserId"/>
+                <input type="hidden" name="@nameof(AccountRoleViewModel.Grant)" value="@((!IsAdmin).ToString())"/>
+                <button type="submit" class="btn btn-sm btn-neutral" disabled="@IsSelf">
+                    @(IsAdmin ? "Revoke admin" : "Make admin")
+                </button>
+            </form>
+            <form hx-post="@AccountRoutes.Remove"
+                  hx-target="@($"#{Id}")"
+                  hx-swap="outerHTML"
+                  hx-indicator="#account-loader"
+                  hx-confirm="Remove this account and all its data? The owner gets an email; this can't be undone.">
+                <input type="hidden" name="@nameof(AccountRemovalViewModel.UserId)" value="@Account.UserId"/>
+                <button type="submit" class="btn btn-sm btn-error" disabled="@(IsSelf || IsAdmin)">Remove account</button>
+            </form>
+            <span id="account-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+        </div>
+
+        @if (IsSelf)
+        {
+            <p class="text-xs text-base-content/60">This is your account: its role can't be changed and it can't be removed here.</p>
+        }
+        else if (IsAdmin)
+        {
+            <p class="text-xs text-base-content/60">Revoke admin access before removing this account.</p>
+        }
+    </div>
+</div>
+
+@code {
+    public const string Id = "account-panel";
+
+    [Parameter, EditorRequired] public required AccountSummary Account { get; set; }
+    [Parameter] public bool IsSelf { get; set; }
+
+    private bool IsAdmin => Account.Role.IsAdmin();
+
+    private string RoleConfirm => IsAdmin
+        ? "Revoke admin access from this account? Its owner will be signed out."
+        : "Make this account an admin? Its owner will be signed out and emailed.";
+
+    public static RenderFragment AsRenderFragment(AccountSummary account, bool isSelf) => builder =>
+    {
+        builder.OpenComponent<AccountPanel>(0);
+        builder.AddAttribute(1, nameof(Account), account);
+        builder.AddAttribute(2, nameof(IsSelf), isSelf);
+        builder.CloseComponent();
+    };
+}

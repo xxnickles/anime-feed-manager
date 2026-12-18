@@ -25,14 +25,22 @@
     {
         <WarnBanner Title="Passkeys" Description="We couldn't load your passkeys. Please try again later."/>
     }
+
+    @if (_canDeleteAccount)
+    {
+        <AccountDeletionSection/>
+    }
 </section>
 
 @code {
     private (PasskeySession Session, ImmutableArray<StoredPasskey> Passkeys)? _loaded;
+    private bool _canDeleteAccount;
 
     protected override async Task OnInitializedAsync()
     {
         if (HttpContextAccessor.HttpContext is not { } context) return;
+
+        _canDeleteAccount = context.GetCurrentUser() is RegularUser;
 
         await context.GetPasskeySession()
             .Bind(session => UserPasskeys.List(session.UserId, TableClientFactory.TableStorageUserPasskeysGetter(), CancellationToken.None)

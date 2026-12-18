@@ -1,0 +1,20 @@
+<section class="mt-10 rounded-box border border-error/40 p-4">
+    <h2 class="text-lg font-semibold text-error">Delete account</h2>
+    <p class="mt-1 text-sm text-base-content/70">
+        Deletes your account with its subscriptions, interested series and notifications. This can't be undone;
+        we'll email you a reminder to remove the passkeys you saved for this site.
+    </p>
+    @* A success full-reloads home signed out; a failure only carries a toast. *@
+    <form class="mt-3 flex items-center gap-3"
+          hx-post="@DeleteRoute"
+          hx-swap="none"
+          hx-indicator="#account-delete-loader"
+          hx-confirm="Delete your account and all its data? This can't be undone.">
+        <button type="submit" class="btn btn-error btn-sm">Delete my account</button>
+        <span id="account-delete-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+    </form>
+</section>
+
+@code {
+    public const string DeleteRoute = "/user-account/delete";
+}

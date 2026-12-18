@@ -1,0 +1,38 @@
+@using AnimeFeedManager.Web.Features.Admin.Base
+@implements AnimeFeedManager.Web.BlazorComponents.IRenderableComponent<AccountFinderViewModel>
+
+<AdminActionRow ViewModel="@ViewModel"
+                FormName="@FormName"
+                Title="Find account"
+                Description="Look up an account by email to manage its admin access or remove it."
+                SubmitText="Find"
+                hx-swap="outerHTML"
+                hx-post="@FindRoute">
+    <fieldset class="fieldset p-0 gap-2">
+        <label class="input">
+            <span class="label">Email</span>
+            <InputText type="email"
+                       class="validator-no-success"
+                       placeholder="someone@example.com"
+                       @bind-Value="ViewModel.Email"
+                       name="@nameof(ViewModel.Email)"/>
+        </label>
+        <Hint For="() => ViewModel.Email"></Hint>
+    </fieldset>
+</AdminActionRow>
+
+@code {
+    public const string FindRoute = "/admin/accounts/find";
+    public const string ErrorNotificationTitle = "Find account failed";
+    private const string FormName = "account-finder-form";
+
+    [Parameter] public AccountFinderViewModel ViewModel { get; set; } = new();
+
+    public static RenderFragment AsRenderFragment(AccountFinderViewModel viewModel) =>
+        builder =>
+        {
+            builder.OpenComponent<AccountFinder>(0);
+            builder.AddAttribute(1, nameof(ViewModel), viewModel);
+            builder.CloseComponent();
+        };
+}

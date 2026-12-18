@@ -23,6 +23,25 @@ public class FeaturedSeasonViewModel
     public string Season { get; set; } = string.Empty;
 }
 
+public class AccountFinderViewModel
+{
+    [Required(ErrorMessage = "An email is required")]
+    [EmailAddress(ErrorMessage = "Enter a valid email address")]
+    public string Email { get; set; } = string.Empty;
+}
+
+/// <summary><see cref="Grant"/> true makes the account an admin; false makes it a regular user.</summary>
+public class AccountRoleViewModel
+{
+    public string UserId { get; set; } = string.Empty;
+    public bool Grant { get; set; }
+}
+
+public class AccountRemovalViewModel
+{
+    public string UserId { get; set; } = string.Empty;
+}
+
 public sealed record Crumb(string Label, string? Href = null);
 
 /// <summary>

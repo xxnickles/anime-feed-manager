@@ -1,0 +1,62 @@
+@page "/admin/accounts/{UserId}"
+@using AnimeFeedManager.Features.User.Accounts
+@using AnimeFeedManager.Features.User.Authentication.Storage.Stores
+@using AnimeFeedManager.Features.User.Passkeys.Storage.Stores
+@using AnimeFeedManager.Web.Features.Security
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = UserRole.AdminValue)]
+@inject ITableClientFactory TableClientFactory
+@inject IHttpContextAccessor HttpContextAccessor
+@inject NavigationManager Navigation
+@inject ILogger<AccountPage> Logger
+
+<AppPageTitle Title="@PageTitle("Account")"/>
+
+<header class="mb-6 flex flex-col gap-1">
+    <AdminBreadcrumbs Trail="@Trail"/>
+    <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-primary">Account</h1>
+</header>
+
+@if (_account is { } account)
+{
+    <AccountPanel Account="@account" IsSelf="@_isSelf"/>
+}
+else if (_failed)
+{
+    <WarnBanner Title="Account" Description="We couldn't load this account. Please try again later."/>
+}
+
+@code {
+    private static readonly IReadOnlyList<Crumb> Trail = [new Crumb("Account")];
+
+    [Parameter] public string UserId { get; set; } = string.Empty;
+
+    private AccountSummary? _account;
+    private bool _isSelf;
+    private bool _failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId))
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        var userId = NoEmptyString.FromString(UserId);
+        _isSelf = HttpContextAccessor.HttpContext?.GetCurrentUser() is AuthenticatedUser user && user.UserId.Equals(userId);
+
+        await AccountSearch.ById(userId, TableClientFactory.TableStorageExistentUserGetterById(),
+                TableClientFactory.TableStorageUserPasskeysGetter(), CancellationToken.None)
+            .FlushLogs(Logger)
+            .Match(
+                lookup =>
+                {
+                    if (lookup is FoundAccount found)
+                        _account = found.Account;
+                    else
+                        Navigation.NotFound();
+                },
+                _ => _failed = true);
+    }
+}
