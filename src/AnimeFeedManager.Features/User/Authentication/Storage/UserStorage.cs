@@ -1,5 +1,6 @@
 ﻿namespace AnimeFeedManager.Features.User.Authentication.Storage;
 
+/// <summary>PartitionKey is the user id; RowKey is <see cref="UserKeys.UserRow"/>.</summary>
 [WithTableName(AzureTableMap.StoreTo.Users)]
 public sealed class UserStorage : ITableEntity
 {

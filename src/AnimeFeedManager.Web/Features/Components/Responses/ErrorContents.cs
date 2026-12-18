@@ -33,7 +33,7 @@ internal static class ErrorContents
                 TextBody("The requested resource was not found.")),
             StorageError.Conflict => new ErrorContent(StatusCodes.Status409Conflict, ToastType.Warning,
                 TextBody("This item changed since it was loaded. Reload and try again.")),
-            StorageError.RequestFailed or StorageError.TableNotConfigured
+            StorageError.RequestFailed or StorageError.TableNotConfigured or StorageError.AlreadyExists
                 or StorageError.UnreadablePayload or StorageError.InvalidRecord or StorageError.BatchFailed =>
                 ErrorContent.Fault("An internal server error occurred. Please try again later.")
         };

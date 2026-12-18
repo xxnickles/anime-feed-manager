@@ -37,6 +37,7 @@ internal static class StorageClientExtensions
         {
             RequestFailedException { Status: 404 } or { Message: "Not Found" } => new StorageError.NotFound(typeof(TEntity)),
             RequestFailedException { Status: 412 } => new StorageError.Conflict(typeof(TEntity)),
+            RequestFailedException { Status: 409 } => new StorageError.AlreadyExists(typeof(TEntity)),
             RequestFailedException => new StorageError.RequestFailed("table storage request", e),
             _ => new StorageError.RequestFailed("table client action", e)
         };

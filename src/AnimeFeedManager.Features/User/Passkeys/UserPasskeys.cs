@@ -1,54 +1,55 @@
+using System.Globalization;
 using AnimeFeedManager.Features.User.Authentication;
-using Passwordless;
+using AnimeFeedManager.Features.User.Passkeys.Storage.Stores;
 
 namespace AnimeFeedManager.Features.User.Passkeys;
 
 [Widens]
-public partial union PasskeyRemovalError(ValidationError, AuthError);
+public partial union PasskeyRemovalError(ValidationError, StorageError);
 
-public sealed record Passkey(
-    CredentialId Id,
-    string Origin,
-    string Device,
-    string? Nickname,
-    string? Country,
-    DateTimeOffset CreatedAt,
-    DateTimeOffset LastUsedAt);
+[Widens]
+public partial union PasskeyRenameError(ValidationError, StorageError);
+
+[Widens]
+public partial union PasskeyAddError(AuthError, StorageError);
 
 /// <param name="NotRemoved">Selected passkeys still listed after the deletes ran.</param>
 public sealed record PasskeyRemoval(
-    ImmutableArray<Passkey> Removed,
-    ImmutableArray<Passkey> NotRemoved,
-    ImmutableArray<Passkey> Remaining);
+    ImmutableArray<StoredPasskey> Removed,
+    ImmutableArray<StoredPasskey> NotRemoved,
+    ImmutableArray<StoredPasskey> Remaining);
 
 internal sealed record RemovalProcess(
     NoEmptyString UserId,
     ImmutableArray<CredentialId> Selected,
-    ImmutableArray<Passkey> Owned);
+    ImmutableArray<StoredPasskey> Owned);
 
 public static class UserPasskeys
 {
+    public const int NameMaxLength = 50;
     private const string SelectionField = "CredentialIds";
+    private const string NameField = "Name";
 
-    public static async Task<Result<ImmutableArray<Passkey>, AuthError>> List(
+    public static string DefaultName(DateTimeOffset createdAt) =>
+        $"Passkey ({createdAt.ToString("MMM d, yyyy", CultureInfo.InvariantCulture)})";
+
+    public static Task<Result<ImmutableArray<StoredPasskey>, StorageError>> List(
         NoEmptyString userId,
-        IPasswordlessClient passwordlessClient,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var credentials = await passwordlessClient.ListCredentialsAsync(userId, cancellationToken);
-            return credentials.Select(ToPasskey).ToImmutableArray();
-        }
-        catch (PasswordlessApiException e)
-        {
-            return new AuthError.PasswordlessFailure(e);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            return new AuthError.RequestFailed(e);
-        }
-    }
+        UserPasskeysGetter getter,
+        CancellationToken cancellationToken) =>
+        getter(userId, cancellationToken);
+
+    /// <summary>Stores a verified passkey for <paramref name="userId"/>; fails with <see cref="AuthError.PasskeyAlreadyRegistered"/> when its id is taken.</summary>
+    public static Task<Result<StoredPasskey, PasskeyAddError>> Add(
+        NoEmptyString userId,
+        StoredPasskey passkey,
+        PasskeyAdder adder,
+        CancellationToken cancellationToken) =>
+        adder(userId, passkey, cancellationToken)
+            .MapError(AsAddError)
+            .WithOperationName(nameof(Add))
+            .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
+            .Map(_ => passkey);
 
     /// <summary>
     /// Removes the selected passkeys of <paramref name="userId"/>. A selection naming an unowned passkey or
@@ -58,31 +59,47 @@ public static class UserPasskeys
         NoEmptyString userId,
         IEnumerable<string> selectedIds,
         CredentialId currentCredential,
-        IPasswordlessClient passwordlessClient,
+        UserPasskeysGetter getter,
+        PasskeyRemover remover,
         CancellationToken cancellationToken) =>
         ParseSelection(selectedIds)
             .MapError(error => (PasskeyRemovalError)error)
             .WithOperationName(nameof(Remove))
             .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
-            .Bind(selected => List(userId, passwordlessClient, cancellationToken)
+            .Bind(selected => getter(userId, cancellationToken)
                 .Map(owned => new RemovalProcess(userId, selected, owned)))
             .Bind(process => GuardSelection(process, currentCredential))
-            .DeleteSelected(passwordlessClient, cancellationToken)
-            .ReportRemoval(passwordlessClient, cancellationToken);
+            .DeleteSelected(remover, cancellationToken)
+            .ReportRemoval(getter, cancellationToken);
+
+    /// <summary>Fails with <see cref="StorageError.NotFound"/> when <paramref name="userId"/> has no such passkey.</summary>
+    public static Task<Result<Unit, PasskeyRenameError>> Rename(
+        NoEmptyString userId,
+        string credentialId,
+        string name,
+        PasskeyRenamer renamer,
+        CancellationToken cancellationToken) =>
+        CredentialId.Parse(credentialId)
+            .And(ParseName(name))
+            .AsResult()
+            .MapError(error => (PasskeyRenameError)(ValidationError)error)
+            .WithOperationName(nameof(Rename))
+            .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
+            .Bind(parsed => renamer(userId, parsed.Item1, parsed.Item2, cancellationToken));
 
     extension(Task<Result<RemovalProcess, PasskeyRemovalError>> process)
     {
         // Never fails: each failed delete is logged, and the follow-up listing decides what was removed.
         private Task<Result<RemovalProcess, PasskeyRemovalError>> DeleteSelected(
-            IPasswordlessClient passwordlessClient,
+            PasskeyRemover remover,
             CancellationToken cancellationToken) =>
-            process.Bind(p => Task.WhenAll(p.Selected.Select(id => Delete(id, passwordlessClient, cancellationToken)))
+            process.Bind(p => Task.WhenAll(p.Selected.Select(id => remover(p.UserId, id, cancellationToken)))
                 .Then(results => results.CollectSuccesses(_ => p)));
 
         private Task<Result<PasskeyRemoval, PasskeyRemovalError>> ReportRemoval(
-            IPasswordlessClient passwordlessClient,
+            UserPasskeysGetter getter,
             CancellationToken cancellationToken) =>
-            process.Bind(p => List(p.UserId, passwordlessClient, cancellationToken)
+            process.Bind(p => getter(p.UserId, cancellationToken)
                 .Map(remaining => ToRemoval(p, remaining)));
     }
 
@@ -109,27 +126,18 @@ public static class UserPasskeys
     private static ValidationError.Fields SelectionError(string message) =>
         new([new FieldError(SelectionField, [message])]);
 
-    private static async Task<Result<CredentialId, AuthError>> Delete(
-        CredentialId id,
-        IPasswordlessClient passwordlessClient,
-        CancellationToken cancellationToken)
+    private static Validation<NoEmptyString> ParseName(string name) => name.Trim() switch
     {
-        try
-        {
-            await passwordlessClient.DeleteCredentialAsync(id.Bytes, cancellationToken);
-            return id;
-        }
-        catch (PasswordlessApiException e)
-        {
-            return new AuthError.PasswordlessFailure(e);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            return new AuthError.RequestFailed(e);
-        }
-    }
+        "" => Validation<NoEmptyString>.Invalid(new FieldError(NameField, ["The name can't be empty"])),
+        { Length: > NameMaxLength } => Validation<NoEmptyString>.Invalid(
+            new FieldError(NameField, [$"The name can't be longer than {NameMaxLength} characters"])),
+        var trimmed => Validation<NoEmptyString>.Valid(NoEmptyString.FromString(trimmed))
+    };
 
-    private static PasskeyRemoval ToRemoval(RemovalProcess process, ImmutableArray<Passkey> remaining)
+    private static PasskeyAddError AsAddError(StorageError error) =>
+        error is StorageError.AlreadyExists ? (AuthError)new AuthError.PasskeyAlreadyRegistered() : error;
+
+    private static PasskeyRemoval ToRemoval(RemovalProcess process, ImmutableArray<StoredPasskey> remaining)
     {
         var selected = process.Selected.ToHashSet();
         var stillListed = remaining.Select(passkey => passkey.Id).ToHashSet();
@@ -140,17 +148,4 @@ public static class UserPasskeys
             [.. targeted.Where(passkey => stillListed.Contains(passkey.Id))],
             remaining);
     }
-
-    private static Passkey ToPasskey(Credential credential) => new(
-        CredentialId.FromBytes(credential.Descriptor.Id),
-        credential.Origin ?? string.Empty,
-        credential.Device ?? string.Empty,
-        string.IsNullOrWhiteSpace(credential.Nickname) ? null : credential.Nickname,
-        string.IsNullOrWhiteSpace(credential.Country) ? null : credential.Country,
-        AsUtc(credential.CreatedAt),
-        AsUtc(credential.LastUsedAt));
-
-    // Treated as UTC: the SDK's DateTime values can carry DateTimeKind.Unspecified.
-    private static DateTimeOffset AsUtc(DateTime value) =>
-        new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

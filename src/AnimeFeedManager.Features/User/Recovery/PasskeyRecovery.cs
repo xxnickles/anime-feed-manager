@@ -1,9 +1,9 @@
 using AnimeFeedManager.Features.User.Authentication;
-using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
+using AnimeFeedManager.Features.User.Passkeys;
+using AnimeFeedManager.Features.User.Passkeys.Storage.Stores;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
 using AnimeFeedManager.Features.User.Recovery.Events;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
-using Passwordless;
 
 namespace AnimeFeedManager.Features.User.Recovery;
 
@@ -70,21 +70,40 @@ public static class PasskeyRecovery
                 .Map(link => (Hash: parsed.Hash, Link: link)))
             .Bind(found => ToUsable(found.Link, found.Hash, now));
 
-    /// <summary>Consumes the link and returns a Passwordless register token for its user.</summary>
-    public static Task<Result<UserRegistrationResult, RecoveryLinkError>> Confirm(
+    /// <summary>The user a usable link recovers; read-only, so the passkey creation options can be built for them.</summary>
+    public static Task<Result<ValidStoredUser, RecoveryLinkError>> Enrollee(
         string token,
+        RecoveryLinkGetter getter,
+        ExistentUserGetterById userGetter,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        Inspect(token, getter, now, cancellationToken)
+            .WithOperationName(nameof(Enrollee))
+            .Bind(link => FindLinkUser(link, userGetter, cancellationToken));
+
+    /// <summary>
+    /// Consumes the link and stores <paramref name="passkey"/> for its user; fails with
+    /// <see cref="AuthError.RecoveryLinkInvalid"/> when the passkey was created for someone else.
+    /// </summary>
+    public static Task<Result<ValidStoredUser, RecoveryLinkError>> Confirm(
+        string token,
+        NoEmptyString passkeyOwner,
+        StoredPasskey passkey,
         RecoveryLinkGetter getter,
         RecoveryLinkConsumer consumer,
         ExistentUserGetterById userGetter,
-        IPasswordlessClient passwordlessClient,
+        PasskeyAdder passkeyAdder,
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
         Inspect(token, getter, now, cancellationToken)
             .WithOperationName(nameof(Confirm))
             .WithLogProperty(Telemetry.UserIdTag, link => link.UserId.ToString())
+            .Bind(link => OwnedBy(link, passkeyOwner))
             .Consume(consumer, cancellationToken)
-            .Bind(link => userGetter(link.UserId, cancellationToken))
-            .Bind(user => UserCredentialRegistration.TryToCreate(user, passwordlessClient, cancellationToken));
+            .Bind(link => FindLinkUser(link, userGetter, cancellationToken))
+            .Bind(user => UserPasskeys.Add(user.UserId, passkey, passkeyAdder, cancellationToken)
+                .MapError(AsLinkError)
+                .Map(_ => user));
 
     /// <summary>Deletes links that expired before <paramref name="now"/>; returns how many.</summary>
     public static Task<Result<int, StorageError>> RemoveExpiredLinks(
@@ -101,6 +120,28 @@ public static class PasskeyRecovery
                 .MapError(LostRaceAsInvalid)
                 .Map(_ => usable));
     }
+
+    private static Result<UsableRecoveryLink, AuthError> OwnedBy(UsableRecoveryLink link, NoEmptyString passkeyOwner) =>
+        link.UserId.Equals(passkeyOwner) ? link : new AuthError.RecoveryLinkInvalid();
+
+    private static Task<Result<ValidStoredUser, RecoveryLinkError>> FindLinkUser(UsableRecoveryLink link,
+        ExistentUserGetterById userGetter, CancellationToken cancellationToken) =>
+        userGetter(link.UserId, cancellationToken)
+            .MapError(error => (RecoveryLinkError)error)
+            .Bind(user => AsRecoverableUser(user));
+
+    private static Result<ValidStoredUser, AuthError> AsRecoverableUser(StoredUser user) => user switch
+    {
+        ValidStoredUser valid => valid,
+        NotAStoredUser => new AuthError.UserNotFound()
+    };
+
+    private static RecoveryLinkError AsLinkError(PasskeyAddError error) =>
+        error switch
+        {
+            AuthError auth => auth,
+            StorageError storage => storage
+        };
 
     // ParseAsEmail's message embeds the input, and validation messages get logged.
     private static Validation<Email> ParseEmail(string email) => Email.IsEmail(email)

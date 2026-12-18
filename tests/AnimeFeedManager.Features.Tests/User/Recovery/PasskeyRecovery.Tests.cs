@@ -5,8 +5,6 @@ using AnimeFeedManager.Features.User.Recovery;
 using AnimeFeedManager.Features.User.Recovery.Events;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
 using Azure;
-using Passwordless;
-using Passwordless.Models;
 
 namespace AnimeFeedManager.Features.Tests.User.Recovery;
 
@@ -161,6 +159,28 @@ public class PasskeyRecoveryTests
 
     #endregion
 
+    #region Enrollee Tests
+
+    [Fact]
+    public async Task Should_Return_Link_User_When_Link_Is_Usable()
+    {
+        var result = await PasskeyRecovery.Enrollee(RecoveryToken.New().Encode(),
+            LinkGetter(StoredLink(Now.AddMinutes(1))), UserById(AUser), Now, TestContext.Current.CancellationToken);
+
+        result.AssertOnSuccess(user => Assert.Equal(AUser, user));
+    }
+
+    [Fact]
+    public async Task Should_Fail_With_RecoveryLinkExpired_When_Finding_Enrollee_For_Expired_Link()
+    {
+        var result = await PasskeyRecovery.Enrollee(RecoveryToken.New().Encode(),
+            LinkGetter(StoredLink(Now.AddMinutes(-1))), UserById(AUser), Now, TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkExpired>(error.Value));
+    }
+
+    #endregion
+
     #region Confirm Tests
 
     [Fact]
@@ -168,12 +188,25 @@ public class PasskeyRecoveryTests
     {
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
 
-        var result = await PasskeyRecovery.Confirm(RecoveryToken.New().Encode(),
-            LinkGetter(StoredLink(Now.AddMinutes(-1))), consumer.Consume, UserById(AUser),
-            Substitute.For<IPasswordlessClient>(), Now, TestContext.Current.CancellationToken);
+        var result = await Confirm(StoredLink(Now.AddMinutes(-1)), consumer, UserById(AUser), new InMemoryPasskeys([]));
 
         result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkExpired>(error.Value));
         Assert.False(consumer.Called);
+    }
+
+    [Fact]
+    public async Task Should_Not_Consume_Link_When_Passkey_Was_Created_For_Another_User()
+    {
+        var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
+        var passkeys = new InMemoryPasskeys([]);
+
+        var result = await PasskeyRecovery.Confirm(RecoveryToken.New().Encode(), NoEmptyString.FromString("user-2"),
+            TestPasskeys.Passkey(1), LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser),
+            passkeys.Add, Now, TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkInvalid>(error.Value));
+        Assert.False(consumer.Called);
+        Assert.Empty(passkeys.Stored);
     }
 
     public static TheoryData<StorageError> LostRaceErrors() =>
@@ -188,9 +221,7 @@ public class PasskeyRecoveryTests
     {
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Failure(consumeError));
 
-        var result = await PasskeyRecovery.Confirm(RecoveryToken.New().Encode(),
-            LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser),
-            Substitute.For<IPasswordlessClient>(), Now, TestContext.Current.CancellationToken);
+        var result = await Confirm(StoredLink(Now.AddMinutes(1)), consumer, UserById(AUser), new InMemoryPasskeys([]));
 
         result.AssertOnError(error => Assert.IsType<AuthError.RecoveryLinkInvalid>(error.Value));
     }
@@ -201,9 +232,7 @@ public class PasskeyRecoveryTests
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Failure(
             new StorageError.RequestFailed("table storage request", new Exception("boom"))));
 
-        var result = await PasskeyRecovery.Confirm(RecoveryToken.New().Encode(),
-            LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser),
-            Substitute.For<IPasswordlessClient>(), Now, TestContext.Current.CancellationToken);
+        var result = await Confirm(StoredLink(Now.AddMinutes(1)), consumer, UserById(AUser), new InMemoryPasskeys([]));
 
         result.AssertOnError(error => Assert.IsType<StorageError.RequestFailed>(error.Value));
     }
@@ -212,37 +241,49 @@ public class PasskeyRecoveryTests
     public async Task Should_Fail_With_UserNotFound_When_The_Link_User_No_Longer_Exists()
     {
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
+        var passkeys = new InMemoryPasskeys([]);
 
-        var result = await PasskeyRecovery.Confirm(RecoveryToken.New().Encode(),
-            LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(new NotAStoredUser()),
-            Substitute.For<IPasswordlessClient>(), Now, TestContext.Current.CancellationToken);
+        var result = await Confirm(StoredLink(Now.AddMinutes(1)), consumer, UserById(new NotAStoredUser()), passkeys);
 
         result.AssertOnError(error => Assert.IsType<AuthError.UserNotFound>(error.Value));
+        Assert.Empty(passkeys.Stored);
     }
 
     [Fact]
-    public async Task Should_Consume_Link_And_Return_Register_Token_When_Link_Is_Usable()
+    public async Task Should_Fail_With_PasskeyAlreadyRegistered_When_Passkey_Id_Is_Taken()
+    {
+        var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
+
+        var result = await Confirm(StoredLink(Now.AddMinutes(1)), consumer, UserById(AUser),
+            new InMemoryPasskeys([TestPasskeys.Passkey(1)]));
+
+        result.AssertOnError(error => Assert.IsType<AuthError.PasskeyAlreadyRegistered>(error.Value));
+    }
+
+    [Fact]
+    public async Task Should_Consume_Link_And_Store_Passkey_When_Link_Is_Usable()
     {
         var token = RecoveryToken.New();
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
-        var passwordlessClient = Substitute.For<IPasswordlessClient>();
-        passwordlessClient.CreateRegisterTokenAsync(Arg.Any<RegisterOptions>(), Arg.Any<CancellationToken>())
-            .Returns(new RegisterTokenResponse("register-token"));
+        var passkeys = new InMemoryPasskeys([]);
 
-        var result = await PasskeyRecovery.Confirm(token.Encode(), LinkGetter(StoredLink(Now.AddMinutes(1))),
-            consumer.Consume, UserById(AUser), passwordlessClient, Now, TestContext.Current.CancellationToken);
+        var result = await PasskeyRecovery.Confirm(token.Encode(), AUser.UserId, TestPasskeys.Passkey(1),
+            LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser), passkeys.Add, Now,
+            TestContext.Current.CancellationToken);
 
-        result.AssertOnSuccess(registration =>
-        {
-            Assert.Equal("register-token", registration.Token.Token);
-            Assert.Equal("user-1", registration.UserId);
-        });
+        result.AssertOnSuccess(user => Assert.Equal(AUser, user));
         Assert.Equal((token.Hash, LinkETag), consumer.ConsumedWith);
+        Assert.Equal([TestPasskeys.Id(1)], passkeys.Stored.Select(p => p.Id));
     }
 
     #endregion
 
     #region Test Helpers
+
+    private static Task<Result<ValidStoredUser, RecoveryLinkError>> Confirm(StoredRecoveryLink link,
+        RecordingConsumer consumer, ExistentUserGetterById userGetter, InMemoryPasskeys passkeys) =>
+        PasskeyRecovery.Confirm(RecoveryToken.New().Encode(), AUser.UserId, TestPasskeys.Passkey(1), LinkGetter(link),
+            consumer.Consume, userGetter, passkeys.Add, Now, TestContext.Current.CancellationToken);
 
     private static ValidStoredUser AUser =>
         new(Email.FromString("someone@example.com"), NoEmptyString.FromString("user-1"), UserRole.User());
