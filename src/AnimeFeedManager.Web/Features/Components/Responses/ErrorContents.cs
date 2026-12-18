@@ -53,15 +53,7 @@ internal static class ErrorContents
     {
         internal ErrorContent ToContent() => error switch
         {
-            // Upstream 4xx is the caller's problem (e.g. an invalid token); anything else is Passwordless failing.
-            AuthError.PasswordlessFailure { ProblemDetails.Status: >= 400 and < 500 } passwordless =>
-                new ErrorContent(passwordless.ProblemDetails.Status, ToastType.Warning,
-                    TextBody("We couldn't verify your passkey. Please try again.")),
-            AuthError.PasswordlessFailure or AuthError.UnusableVerification => Upstream(
-                "The sign-in service is unavailable. Please try again later."),
             AuthError.RequestFailed => ErrorContent.Unexpected,
-            AuthError.UserNotVerified => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
-                TextBody("We couldn't verify your sign-in. Please try again.")),
             AuthError.UserNotFound => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
                 TextBody("No account matches these details.")),
             AuthError.PasskeyRejected => new ErrorContent(StatusCodes.Status400BadRequest, ToastType.Warning,

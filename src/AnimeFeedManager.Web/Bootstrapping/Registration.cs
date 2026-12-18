@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.WebUtilities;
 using AnimeFeedManager.Web.Features.Security.Identity;
-using Passwordless;
 
 namespace AnimeFeedManager.Web.Bootstrapping;
 
@@ -105,14 +104,5 @@ internal static class Registration
             .AddPolicy(Policies.AdminRequired, policy => policy.RequireRole(UserRole.Admin()));
 
         builder.Services.AddPasskeyIdentity(builder.Configuration);
-
-        const string passwordlessSection = "Passwordless";
-        builder.Services.Configure<PasswordlessOptions>(builder.Configuration.GetSection(passwordlessSection));
-
-        // Add Passwordless
-        builder.Services.AddPasswordlessSdk(options =>
-        {
-            builder.Configuration.GetRequiredSection(passwordlessSection).Bind(options);
-        });
     }
 }

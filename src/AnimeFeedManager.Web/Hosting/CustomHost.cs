@@ -2,7 +2,7 @@ namespace AnimeFeedManager.Web.Hosting;
 
 internal static class CustomHost
 {
-    private const string HostNameKey = "WebApp:CustomHostName";
+    internal const string HostNameKey = "WebApp:CustomHostName";
 
     /// <summary>Answers 403 to every host but the configured custom hostname; no-op when none is configured.</summary>
     /// <remarks>Short-circuited endpoints (<c>/health</c>, <c>/alive</c>) run in routing, ahead of this, so they answer on any host.</remarks>

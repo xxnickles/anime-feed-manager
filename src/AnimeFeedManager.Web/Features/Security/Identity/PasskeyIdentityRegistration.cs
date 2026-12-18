@@ -1,3 +1,4 @@
+using AnimeFeedManager.Web.Hosting;
 using Microsoft.AspNetCore.Identity;
 
 namespace AnimeFeedManager.Web.Features.Security.Identity;
@@ -11,8 +12,8 @@ internal static class PasskeyIdentityRegistration
         services.AddScoped<IPasskeyHandler<PasskeyUser>, PasskeyHandler<PasskeyUser>>();
         services.Configure<IdentityPasskeyOptions>(options =>
         {
-            // Unset: the request host is the relying party.
-            options.ServerDomain = configuration["Passkeys:ServerDomain"];
+            // Pinned to the only host CustomHost serves; unset (local), the request host is the relying party.
+            options.ServerDomain = configuration[CustomHost.HostNameKey];
             options.ResidentKeyRequirement = "required";
         });
         return services;

@@ -11,8 +11,6 @@ on:
         required: true
       SMTP_PASSWORD:
         required: true
-      PASSWORDLESS_API_SECRET:
-        required: true
       ADMIN_USER_ID:
         required: true
       ADMIN_EMAIL:
@@ -60,8 +58,6 @@ jobs:
           parameters: |
             smtpFromEmail: ${{ toJSON(vars.SMTP_FROM_EMAIL) }}
             smtpPassword: ${{ toJSON(secrets.SMTP_PASSWORD) }}
-            passwordlessApiKey: ${{ toJSON(vars.PASSWORDLESS_API_KEY) }}
-            passwordlessApiSecret: ${{ toJSON(secrets.PASSWORDLESS_API_SECRET) }}
             smtpFromName: "Anime Feed Manager"
             feedNotificationSchedule: "0 0 * * * *"
             scrapingSchedule: "0 0 4 * * 6"

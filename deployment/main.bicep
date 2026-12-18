@@ -8,14 +8,6 @@ param smtpFromEmail string
 @description('SMTP password (Resend API key)')
 param smtpPassword string
 
-@description('Passwordless public API key')
-#disable-next-line secure-secrets-in-params // Public key: rendered into every page
-param passwordlessApiKey string
-
-@secure()
-@description('Passwordless API secret')
-param passwordlessApiSecret string
-
 @description('Notification sender display name')
 param smtpFromName string = 'Anime Feed Manager'
 
@@ -76,8 +68,6 @@ module blazorApp 'modules/blazor-app.bicep' = {
     storageAccountName: common.outputs.storageAccountName
     appInsightsConnectionString: common.outputs.appInsightsConnectionString
     signalRName: functions.outputs.signalRName
-    passwordlessApiKey: passwordlessApiKey
-    passwordlessApiSecret: passwordlessApiSecret
     customHostName: customHostName
   }
 }

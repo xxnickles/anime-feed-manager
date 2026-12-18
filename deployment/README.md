@@ -16,12 +16,6 @@ These must be configured as **Repository Secrets** in GitHub (Settings > Secrets
 
 For detailed OIDC setup instructions, see [OIDC-SETUP.md](OIDC-SETUP.md).
 
-### Passwordless Authentication
-
-| Secret | Description |
-|--------|-------------|
-| `PASSWORDLESS_API_SECRET` | Passwordless.dev API secret |
-
 ### Email (Resend SMTP)
 
 | Secret | Description |
@@ -34,7 +28,7 @@ The sender domain must be verified in Resend (DKIM + return-path records). SMTP 
 
 | Secret | Description |
 |--------|-------------|
-| `ADMIN_USER_ID` | Passwordless user ID for the admin user |
+| `ADMIN_USER_ID` | User id of the admin user |
 | `ADMIN_EMAIL` | Admin user email address |
 
 ## GitHub Variables
@@ -43,7 +37,6 @@ The sender domain must be verified in Resend (DKIM + return-path records). SMTP 
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `PASSWORDLESS_API_KEY` | Yes | Passwordless.dev public API key (rendered into every page) |
 | `SMTP_FROM_EMAIL` | Yes | Notification sender address on the Resend-verified domain |
 | `CUSTOM_HOST_NAME` | No | See [Custom Domain](#custom-domain-optional) |
 
@@ -155,7 +148,7 @@ On the default hostname only `/health` and `/alive` answer (App Service health p
 
 ### Passkeys
 
-Passkeys are bound to the hostname they were registered on. After switching hosts, register a new passkey on the custom hostname and delete the old credential (Passwordless.dev `/credentials/delete`).
+Passkeys are bound to the hostname they were registered on. After switching hosts, no existing passkey signs in: request a recovery link on the custom hostname to register a new one, then remove the old one on the Passkeys page. `WebApp__CustomHostName` pins the relying party to the custom hostname.
 
 ## Deployment Order
 

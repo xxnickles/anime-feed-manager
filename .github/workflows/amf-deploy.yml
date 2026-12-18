@@ -125,7 +125,6 @@ jobs:
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-      PASSWORDLESS_API_SECRET: ${{ secrets.PASSWORDLESS_API_SECRET }}
       ADMIN_USER_ID: ${{ secrets.ADMIN_USER_ID }}
       ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
 
