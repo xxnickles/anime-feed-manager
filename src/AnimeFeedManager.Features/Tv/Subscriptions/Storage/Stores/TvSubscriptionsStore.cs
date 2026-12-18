@@ -7,6 +7,9 @@ public delegate Task<Result<Unit, StorageError>> TvSubscriptionsRemover(string u
 public delegate Task<Result<Unit, StorageError>> TvSubscriptionsUpdater(IEnumerable<SubscriptionStorage> subscriptions,
     CancellationToken token);
 
+/// <summary>Deletes every subscription and interested series of the user; returns how many.</summary>
+public delegate Task<Result<int, StorageError>> UserSubscriptionsPurger(NoEmptyString userId, CancellationToken token);
+
 public static class TvSubscriptionsStore
 {
     extension(ITableClientFactory clientFactory)
@@ -22,6 +25,12 @@ public static class TvSubscriptionsStore
         public TvSubscriptionsUpdater TableStorageTvSubscriptionsUpdater =>
             (subscriptions, token) => clientFactory.GetClient<SubscriptionStorage>()
                 .Bind(client => client.AddBatch(subscriptions, token));
+
+        public UserSubscriptionsPurger TableStorageUserSubscriptionsPurger =>
+            (userId, token) => clientFactory.GetClient<SubscriptionStorage>()
+                .WithOperationName(nameof(UserSubscriptionsPurger))
+                .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
+                .Bind(client => client.DeletePartition<SubscriptionStorage>(userId, token));
     }
 
 

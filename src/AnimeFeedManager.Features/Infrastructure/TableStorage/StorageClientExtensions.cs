@@ -74,6 +74,17 @@ internal static class StorageClientExtensions
             }
         }
 
+        /// <summary>Deletes every row of <paramref name="partition"/>; returns how many.</summary>
+        public Task<Result<int, StorageError>> DeletePartition<T>(string partition, CancellationToken token)
+            where T : class, ITableEntity =>
+            client.ExecuteQuery<T>(TableClient.CreateQueryFilter($"PartitionKey eq {partition}"), token,
+                    [nameof(ITableEntity.PartitionKey), nameof(ITableEntity.RowKey)])
+                .Bind(rows => client.AddBatch(
+                        rows.Select(row => new TableEntity(row.PartitionKey, row.RowKey) { ETag = ETag.All }),
+                        token,
+                        TableTransactionActionType.Delete)
+                    .Map(_ => rows.Length));
+
         public async Task<Result<Unit, StorageError>> AddBatch<T>(IEnumerable<T> entities,
             CancellationToken token,
             TableTransactionActionType actionType = TableTransactionActionType.UpsertMerge
