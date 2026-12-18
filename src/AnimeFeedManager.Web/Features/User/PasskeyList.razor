@@ -1,61 +1,86 @@
 @using AnimeFeedManager.Features.User.Passkeys
 
-<form id="passkey-list"
-      hx-post="@RemoveRoute"
-      hx-target="#passkey-list"
-      hx-swap="outerHTML"
-      hx-indicator="#passkey-remove-loader"
-      hx-confirm="Remove the selected passkeys? They will no longer sign you in to this site.">
+<div id="@Id">
     <ul class="list bg-base-100 rounded-box shadow-sm">
         @foreach (var passkey in Ordered)
         {
             <li class="list-row items-center">
+                @* Lives outside the removal form: rows hold their own rename form, and forms can't nest. *@
                 <input type="checkbox"
+                       form="@RemoveFormId"
                        class="checkbox checkbox-sm"
                        name="@nameof(RemovePasskeysViewModel.CredentialIds)"
                        value="@passkey.Id.Encode()"
                        disabled="@IsCurrent(passkey)"
-                       aria-label="@($"Select {Label(passkey)}")"/>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-semibold">@Label(passkey)</span>
+                       aria-label="@($"Select {passkey.Name}")"/>
+                <div class="list-col-grow">
+                    <form class="flex flex-wrap items-center gap-2"
+                          hx-post="@RenameRoute"
+                          hx-target="@($"#{Id}")"
+                          hx-swap="outerHTML">
+                        <input type="hidden" name="@nameof(RenamePasskeyViewModel.CredentialId)" value="@passkey.Id.Encode()"/>
+                        <input name="@nameof(RenamePasskeyViewModel.Name)"
+                               value="@passkey.Name"
+                               required
+                               maxlength="@UserPasskeys.NameMaxLength"
+                               class="input input-sm input-ghost font-semibold w-full max-w-xs"
+                               aria-label="@($"Name of {passkey.Name}")"/>
+                        <button type="submit" class="btn btn-ghost btn-xs">Rename</button>
                         @if (IsCurrent(passkey))
                         {
                             <span class="badge badge-sm badge-soft badge-primary">Current session</span>
                         }
-                    </div>
-                    <p class="text-xs text-base-content/60">
-                        Added @passkey.CreatedAt.ToString("MMM d, yyyy") · Last used @passkey.LastUsedAt.ToString("MMM d, yyyy")
+                    </form>
+                    <p class="mt-1 text-xs text-base-content/60">
+                        Added @passkey.CreatedAt.ToString("MMM d, yyyy") · @LastUsed(passkey)
                     </p>
                 </div>
             </li>
         }
     </ul>
 
-    <div class="mt-4 flex items-center gap-3">
-        <button type="submit" class="btn btn-error btn-sm" disabled="@(!HasRemovable)">
-            Remove selected
-        </button>
-        <span id="passkey-remove-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+        <form id="@RemoveFormId"
+              hx-post="@RemoveRoute"
+              hx-target="@($"#{Id}")"
+              hx-swap="outerHTML"
+              hx-indicator="#passkey-loader"
+              hx-confirm="Remove the selected passkeys? They will no longer sign you in to this site.">
+            <button type="submit" class="btn btn-error btn-sm" disabled="@(!HasRemovable)">
+                Remove selected
+            </button>
+        </form>
+        <form hx-post="@AddRoute"
+              hx-target="@($"#{Id}")"
+              hx-swap="outerHTML"
+              hx-indicator="#passkey-loader">
+            <button type="submit" class="btn btn-primary btn-sm">Add a passkey</button>
+        </form>
+        <span id="passkey-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
     </div>
-</form>
+</div>
 
 @code {
+    public const string Id = "passkeys";
     public const string RemoveRoute = "/user-passkeys/remove";
+    public const string RenameRoute = "/user-passkeys/rename";
+    public const string AddRoute = "/user-passkeys/add";
+    private const string RemoveFormId = "passkey-remove";
 
-    [Parameter, EditorRequired] public ImmutableArray<Passkey> Passkeys { get; set; } = [];
+    [Parameter, EditorRequired] public ImmutableArray<StoredPasskey> Passkeys { get; set; } = [];
     [Parameter, EditorRequired] public CredentialId? CurrentCredential { get; set; }
 
-    private IEnumerable<Passkey> Ordered => Passkeys.OrderByDescending(passkey => passkey.LastUsedAt);
+    private IEnumerable<StoredPasskey> Ordered =>
+        Passkeys.OrderByDescending(passkey => passkey.LastUsedAt ?? passkey.CreatedAt);
 
     private bool HasRemovable => Passkeys.Any(passkey => !IsCurrent(passkey));
 
-    private bool IsCurrent(Passkey passkey) => passkey.Id.Equals(CurrentCredential);
+    private bool IsCurrent(StoredPasskey passkey) => passkey.Id.Equals(CurrentCredential);
 
-    private static string Label(Passkey passkey) =>
-        passkey.Nickname ?? (string.IsNullOrWhiteSpace(passkey.Device) ? "Passkey" : passkey.Device);
+    private static string LastUsed(StoredPasskey passkey) =>
+        passkey.LastUsedAt is { } lastUsed ? $"Last used {lastUsed:MMM d, yyyy}" : "Never used";
 
-    public static RenderFragment AsRenderFragment(ImmutableArray<Passkey> passkeys, CredentialId currentCredential) => builder =>
+    public static RenderFragment AsRenderFragment(ImmutableArray<StoredPasskey> passkeys, CredentialId currentCredential) => builder =>
     {
         builder.OpenComponent<PasskeyList>(0);
         builder.AddAttribute(1, nameof(Passkeys), passkeys);

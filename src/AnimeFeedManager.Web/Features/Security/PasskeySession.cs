@@ -5,10 +5,10 @@ using AnimeFeedManager.Web.Features.Tv.Endpoints;
 
 namespace AnimeFeedManager.Web.Features.Security;
 
-[Widens<PasskeyRemovalError>]
-internal partial union PasskeysError(UserIsAnonymous, ValidationError, AuthError);
+[Widens<PasskeyRemovalError, PasskeyRenameError, PasskeyAddError>]
+internal partial union PasskeysError(UserIsAnonymous, ValidationError, AuthError, StorageError);
 
-internal sealed record PasskeySession(NoEmptyString UserId, CredentialId Credential);
+internal sealed record PasskeySession(NoEmptyString UserId, Email Email, CredentialId Credential);
 
 internal static class PasskeySessions
 {
@@ -18,7 +18,7 @@ internal static class PasskeySessions
             AuthenticatedUser user => context.User.GetSessionCredential()
                 .AsResult()
                 .MapError(error => (PasskeysError)error)
-                .Map(credential => new PasskeySession(user.UserId, credential)),
+                .Map(credential => new PasskeySession(user.UserId, user.Email, credential)),
             Anonymous => (PasskeysError)new UserIsAnonymous()
         };
 
@@ -28,7 +28,8 @@ internal static class PasskeySessions
         {
             UserIsAnonymous anonymous => anonymous.ToContent(),
             ValidationError validation => validation.ToContent(),
-            AuthError auth => auth.ToContent()
+            AuthError auth => auth.ToContent(),
+            StorageError storage => storage.ToContent()
         };
     }
 }

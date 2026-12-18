@@ -158,6 +158,9 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `SecurityTelemetry.RecoveryInspectSpan` | `Security.RecoveryInspect` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryConfirmSpan` | `Security.RecoveryConfirm` | Web.Security | Web |
 | `SecurityTelemetry.PasskeysRemoveSpan` | `Security.PasskeysRemove` | Web.Security | Web |
+| `SecurityTelemetry.PasskeyOptionsSpan` | `Security.PasskeyOptions` | Web.Security | Web |
+| `SecurityTelemetry.PasskeyAddSpan` | `Security.PasskeyAdd` | Web.Security | Web |
+| `SecurityTelemetry.PasskeyRenameSpan` | `Security.PasskeyRename` | Web.Security | Web |
 | `Telemetry.MessagingSendOperation` + queue | `send {queue}` (Producer) | Messaging | Web, Functions |
 | `Telemetry.MessagingProcessOperation` + queue | `process {queue}` (Consumer) | Messaging | Functions |
 

@@ -1,0 +1,16 @@
+@* Takes the list's place when adding a passkey fails; reloading the page restores the list. *@
+<div id="@PasskeyList.Id">
+    <FormAlert Message="Message"/>
+    <a class="btn btn-outline btn-sm mt-4" href="/user-passkeys">Back to your passkeys</a>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment Message { get; set; } = null!;
+
+    public static RenderFragment AsRenderFragment(RenderFragment message) => builder =>
+    {
+        builder.OpenComponent<PasskeyAddFailed>(0);
+        builder.AddAttribute(1, nameof(Message), message);
+        builder.CloseComponent();
+    };
+}

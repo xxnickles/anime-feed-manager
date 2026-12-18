@@ -2,72 +2,64 @@ using System.Security.Claims;
 using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.LoginProcess;
-using AnimeFeedManager.Features.User.Authentication.Queries;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
 using AnimeFeedManager.Features.User.Passkeys;
+using AnimeFeedManager.Features.User.Passkeys.Storage.Stores;
 using AnimeFeedManager.Features.User.Recovery;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
+using AnimeFeedManager.Web.Features.Security.Identity;
 using AnimeFeedManager.Web.Htmx.Static;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Passwordless;
 
 namespace AnimeFeedManager.Web.Features.Security.Endpoints;
 
 internal static class SecurityHandlers
 {
+    internal const string CompleteSignInRoute = CeremonyCookie.Path + "/login";
+    internal const string CompleteRegistrationRoute = CeremonyCookie.Path + "/register";
+    internal const string CompleteRecoveryRoute = CeremonyCookie.Path + "/recover";
+
     private static readonly ActivitySource Source = new(Telemetry.WebSecuritySource);
 
-    internal static async Task<RazorComponentResult> CreateToken(
-        [FromForm] RegisterViewModel viewModel,
-        ITableClientFactory tableClientFactory,
-        IPasswordlessClient passwordlessClient,
-        IDomainPostman domainPostman,
-        ILogger<RegisterPage> logger,
-        CancellationToken cancellationToken)
+    internal static async Task<RazorComponentResult> StartSignIn(
+        [FromForm] LoginViewModel viewModel,
+        HttpContext httpContext,
+        ILogger<LoginPage> logger)
     {
-        using var activity = Source.StartActivity(SecurityTelemetry.RegisterSpan);
-        return await UserRegistration.TryToRegister(
-                viewModel.DisplayName,
-                viewModel.Email,
-                passwordlessClient,
-                tableClientFactory.TableStorageUserUpdater(),
-                tableClientFactory.TableStorageExistentUserGetterByEmail(),
-                domainPostman.SendMessages,
-                cancellationToken)
-            .Map(result =>
-            {
-                viewModel.Token = result.Token.Token;
-                viewModel.UserId = result.UserId;
-                return viewModel;
-            })
+        using var activity = Source.StartActivity(SecurityTelemetry.PasskeyOptionsSpan);
+        return await PasskeyCeremony.RequestOptions(httpContext)
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .ToComponentResult(
-                model => [RegistrationForm.SuccessFragment(model)],
+                options =>
+                [
+                    PasskeyPrompt.AsRenderFragment(LoginForm.Id, options, PasskeyPrompt.Ceremony.Get,
+                        CompleteSignInRoute, "Waiting for your passkey...",
+                        new Dictionary<string, string> { [nameof(LoginViewModel.ReturnUrl)] = viewModel.ReturnUrl })
+                ],
                 error => error.ToContent(),
-                content => [RegistrationForm.ErrorFragment(viewModel, content.Message)]
-            );
+                content => [LoginForm.ErrorFragment(viewModel, content.Message)]);
     }
 
-    internal static async Task<IResult> LoginUser(
+    internal static async Task<IResult> CompleteSignIn(
         [FromForm] LoginViewModel viewModel,
         HttpContext httpContext,
-        IPasswordlessClient passwordlessClient,
         ITableClientFactory tableClientFactory,
         ILogger<LoginPage> logger,
         CancellationToken cancellationToken)
     {
         using var activity = Source.StartActivity(SecurityTelemetry.LoginSpan);
-        return await LoginVerification.VerifyUser(passwordlessClient, viewModel.Token, cancellationToken)
-            .MapError(error => (LoginError)error)
-            .Bind(signIn => Users.GetById(
-                    tableClientFactory.TableStorageExistentUserGetterById(),
-                    signIn.UserId,
-                    cancellationToken)
-                .Map(user => (User: user, signIn.CredentialId)))
-            .Bind(found => TryToCreatePrincipal(found.User, found.CredentialId))
+        return await PasskeyCeremony.Assert(httpContext, viewModel.Credential)
+            .MapError(error => (SignInError)error)
+            .Bind(use => PasskeySignIn.Complete(
+                use,
+                DateTimeOffset.UtcNow,
+                tableClientFactory.TableStorageExistentUserGetterById(),
+                tableClientFactory.TableStoragePasskeyUseRecorder(),
+                cancellationToken))
+            .Map(CreatePrincipal)
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .Tap(principal => httpContext.SignInAsync(
@@ -81,6 +73,60 @@ internal static class SecurityHandlers
                     return new[] { LoginForm.ErrorFragment(viewModel, content.Message) }
                         .AggregateComponents(content.StatusCode);
                 });
+    }
+
+    internal static async Task<RazorComponentResult> StartRegistration(
+        [FromForm] RegisterViewModel viewModel,
+        HttpContext httpContext,
+        ITableClientFactory tableClientFactory,
+        ILogger<RegisterPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.PasskeyOptionsSpan);
+        return await UserRegistration.Start(
+                viewModel.Email,
+                tableClientFactory.TableStorageExistentUserGetterByEmail(),
+                cancellationToken)
+            .Bind(registration => PasskeyCeremony.CreationOptions(httpContext, registration.UserId, registration.Email))
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                options =>
+                [
+                    PasskeyPrompt.AsRenderFragment(RegistrationForm.Id, options, PasskeyPrompt.Ceremony.Create,
+                        CompleteRegistrationRoute, "Setting up your passkey...")
+                ],
+                error => error.ToContent(),
+                content => [RegistrationForm.ErrorFragment(viewModel, content.Message)]);
+    }
+
+    internal static async Task<RazorComponentResult> CompleteRegistration(
+        [FromForm] PasskeyCredentialViewModel viewModel,
+        HttpContext httpContext,
+        ITableClientFactory tableClientFactory,
+        IDomainPostman domainPostman,
+        ILogger<RegisterPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.RegisterSpan);
+        return await PasskeyCeremony.Attest(httpContext, viewModel.Credential)
+            .MapError(error => (RegistrationError)error)
+            .Bind(attested => UserRegistration.Complete(
+                new NewRegistration(attested.Email, attested.UserId),
+                attested.Passkey,
+                tableClientFactory.TableStorageUserEmailIndexAdder(),
+                tableClientFactory.TableStorageUserEmailIndexReplacer(),
+                tableClientFactory.TableStorageExistentUserGetterByEmail(),
+                tableClientFactory.TableStoragePasskeyAdder(),
+                tableClientFactory.TableStorageUserUpdater(),
+                domainPostman.SendMessages,
+                cancellationToken))
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                _ => [RegistrationForm.SuccessFragment()],
+                error => error.ToContent(),
+                content => [RegistrationForm.ErrorFragment(new RegisterViewModel(), content.Message)]);
     }
 
     internal static async Task<RazorComponentResult> RequestRecovery(
@@ -104,34 +150,60 @@ internal static class SecurityHandlers
             );
     }
 
-    internal static async Task<RazorComponentResult> ConfirmRecovery(
+    internal static async Task<RazorComponentResult> StartRecovery(
         [FromForm] RecoverConfirmViewModel viewModel,
+        HttpContext httpContext,
         ITableClientFactory tableClientFactory,
-        IPasswordlessClient passwordlessClient,
+        ILogger<RecoverPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.PasskeyOptionsSpan);
+        return await PasskeyRecovery.Enrollee(
+                viewModel.Token,
+                tableClientFactory.TableStorageRecoveryLinkGetter(),
+                tableClientFactory.TableStorageExistentUserGetterById(),
+                DateTimeOffset.UtcNow,
+                cancellationToken)
+            .Bind(user => PasskeyCeremony.CreationOptions(httpContext, user.UserId, user.Email))
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                options =>
+                [
+                    PasskeyPrompt.AsRenderFragment(RecoverConfirmForm.Id, options, PasskeyPrompt.Ceremony.Create,
+                        CompleteRecoveryRoute, "Setting up your passkey...",
+                        new Dictionary<string, string> { [nameof(RecoverConfirmViewModel.Token)] = viewModel.Token })
+                ],
+                error => error.ToContent(),
+                content => [RecoverConfirmForm.ErrorFragment(viewModel, content.Message)]);
+    }
+
+    internal static async Task<RazorComponentResult> CompleteRecovery(
+        [FromForm] RecoverConfirmViewModel viewModel,
+        HttpContext httpContext,
+        ITableClientFactory tableClientFactory,
         ILogger<RecoverPage> logger,
         CancellationToken cancellationToken)
     {
         using var activity = Source.StartActivity(SecurityTelemetry.RecoveryConfirmSpan);
-        return await PasskeyRecovery.Confirm(
+        return await PasskeyCeremony.Attest(httpContext, viewModel.Credential)
+            .MapError(error => (RecoveryLinkError)error)
+            .Bind(attested => PasskeyRecovery.Confirm(
                 viewModel.Token,
+                attested.UserId,
+                attested.Passkey,
                 tableClientFactory.TableStorageRecoveryLinkGetter(),
                 tableClientFactory.TableStorageRecoveryLinkConsumer(),
                 tableClientFactory.TableStorageExistentUserGetterById(),
-                passwordlessClient,
+                tableClientFactory.TableStoragePasskeyAdder(),
                 DateTimeOffset.UtcNow,
-                cancellationToken)
-            .Map(result =>
-            {
-                viewModel.RegisterToken = result.Token.Token;
-                return viewModel;
-            })
+                cancellationToken))
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .ToComponentResult(
-                model => [RecoverConfirmForm.SuccessFragment(model)],
+                _ => [RecoverConfirmForm.SuccessFragment()],
                 error => error.ToContent(),
-                content => [RecoverConfirmForm.ErrorFragment(viewModel, content.Message)]
-            );
+                content => [RecoverConfirmForm.ErrorFragment(viewModel, content.Message)]);
     }
 
     // The CancellationToken keeps the signature off the (HttpContext) => Task RequestDelegate shape,
@@ -162,24 +234,15 @@ internal static class SecurityHandlers
             ? returnUrl
             : "/";
 
-    private static Result<ClaimsPrincipal, AuthError> TryToCreatePrincipal(StoredUser user, CredentialId credentialId)
-    {
-        return user switch
-        {
-            ValidStoredUser vu => CreatePrincipal(vu, credentialId),
-            NotAStoredUser => new AuthError.UserNotFound()
-        };
-    }
-
-    private static ClaimsPrincipal CreatePrincipal(ValidStoredUser storedUser, CredentialId credentialId)
+    private static ClaimsPrincipal CreatePrincipal(SignedInUser signedIn)
     {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.Name, storedUser.Email),
-            new(ClaimTypes.Email, storedUser.Email),
-            new(CustomClaimTypes.Sub, storedUser.UserId),
-            new(ClaimTypes.Role, storedUser.Role),
-            new(CustomClaimTypes.CredentialId, credentialId.Encode())
+            new(ClaimTypes.Name, signedIn.User.Email),
+            new(ClaimTypes.Email, signedIn.User.Email),
+            new(CustomClaimTypes.Sub, signedIn.User.UserId),
+            new(ClaimTypes.Role, signedIn.User.Role),
+            new(CustomClaimTypes.CredentialId, signedIn.CredentialId.Encode())
         };
 
         return new ClaimsPrincipal(

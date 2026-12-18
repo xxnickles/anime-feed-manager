@@ -8,4 +8,7 @@ internal static class SecurityTelemetry
     public const string RecoveryInspectSpan = "Security.RecoveryInspect";
     public const string RecoveryConfirmSpan = "Security.RecoveryConfirm";
     public const string PasskeysRemoveSpan = "Security.PasskeysRemove";
+    public const string PasskeyOptionsSpan = "Security.PasskeyOptions";
+    public const string PasskeyAddSpan = "Security.PasskeyAdd";
+    public const string PasskeyRenameSpan = "Security.PasskeyRename";
 }
