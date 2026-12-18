@@ -17,11 +17,16 @@ public partial record Email
         _value = value;
     }
 
-    public static bool IsEmail(string value) => LocalRegex().Match(value).Success;
+    // RFC 5321 path limit.
+    private const int MaxLength = 254;
+
+    public static bool IsEmail(string value) => value.Length <= MaxLength && LocalRegex().IsMatch(value);
     public static Email FromString(string value) => new(value);
 
+    // Whole input, ASCII only: \z because $ also matches before a trailing newline; explicit A-Z because
+    // IgnoreCase would let non-ASCII case equivalents (e.g. the Kelvin sign for k) through.
     [GeneratedRegex(
-        @"[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")]
+        @"^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\z")]
     private static partial Regex LocalRegex();
 
     public static implicit operator string(Email email) => email._value;

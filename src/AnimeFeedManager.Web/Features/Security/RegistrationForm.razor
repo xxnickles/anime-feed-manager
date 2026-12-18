@@ -1,13 +1,19 @@
-@if (Registered)
+@using AnimeFeedManager.Features.User.Authentication.RegistrationProcess
+
+@if (Sent)
 {
     <div id="registration-form" class="card-body">
-        <div class="flex flex-col items-center gap-4">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-success h-16 w-16" fill="none" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p class="text-center text-lg font-semibold">Account created successfully!</p>
-            <a class="btn btn-primary" href="/login">Sign in now</a>
+        <div>
+            <h1 class="text-xl font-semibold">Check your inbox</h1>
+            <p class="mt-1 text-sm text-base-content/70">
+                If that address doesn't have an account yet, we've sent a link to create one.
+                It's valid for @((int)RegistrationLink.LinkLifetime.TotalMinutes) minutes and works once.
+            </p>
         </div>
+        <p class="mt-4 text-sm text-base-content/70">
+            Already registered? <a class="link link-primary font-semibold" href="/recover">Recover access</a>.
+            Nothing arrived? Check your spam folder, or <a class="link link-primary font-semibold" href="/register">request another link</a>.
+        </p>
     </div>
 }
 else
@@ -21,7 +27,7 @@ else
 
         <div>
             <h1 class="text-xl font-semibold">Create your account</h1>
-            <p class="mt-1 text-sm text-base-content/70">Your email is all we keep; your device will create a passkey for it.</p>
+            <p class="mt-1 text-sm text-base-content/70">Your email is all we keep. We'll send you a link to create your passkey.</p>
         </div>
 
         <fieldset class="form-control mt-4">
@@ -43,7 +49,7 @@ else
 
         <fieldset class="form-control mt-6">
             <button type="submit" class="btn btn-primary">
-                Register
+                Send sign-up link
             </button>
             <span id="registration-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
         </fieldset>
@@ -58,26 +64,24 @@ else
 }
 
 @code {
-    public const string Id = "registration-form";
-
     [Parameter] public RegisterViewModel Model { get; set; } = new();
     [Parameter] public RenderFragment? Error { get; set; }
-    [Parameter] public bool Registered { get; set; }
+    [Parameter] public bool Sent { get; set; }
 
     private bool HasError => Error is not null;
 
-    private static RenderFragment AsRenderFragment(RegisterViewModel model, RenderFragment? error, bool registered) =>
+    private static RenderFragment AsRenderFragment(RegisterViewModel model, RenderFragment? error, bool sent) =>
         builder =>
         {
             builder.OpenComponent<RegistrationForm>(0);
             builder.AddAttribute(1, nameof(Model), model);
             builder.AddAttribute(2, nameof(Error), error);
-            builder.AddAttribute(3, nameof(Registered), registered);
+            builder.AddAttribute(3, nameof(Sent), sent);
             builder.CloseComponent();
         };
 
     public static RenderFragment ErrorFragment(RegisterViewModel model, RenderFragment error) =>
         AsRenderFragment(model, error, false);
 
-    public static RenderFragment SuccessFragment() => AsRenderFragment(new RegisterViewModel(), null, true);
+    public static RenderFragment SentFragment() => AsRenderFragment(new RegisterViewModel(), null, true);
 }

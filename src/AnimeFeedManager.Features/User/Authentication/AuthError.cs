@@ -41,7 +41,7 @@ public closed record AuthError(string Message) : DomainError(Message)
         public override Action<ILogger> LogAction() => logger => logger.LogWarning("{domain_error.message}", Message);
     }
 
-    public sealed record RecoveryRateLimited() : AuthError("Recovery requests are rate limited")
+    public sealed record EmailLinkRateLimited() : AuthError("Email link requests are rate limited")
     {
         public override Action<ILogger> LogAction() => logger => logger.LogWarning("{domain_error.message}", Message);
     }

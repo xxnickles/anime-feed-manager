@@ -68,8 +68,8 @@ internal static class ErrorContents
                 TextBody("This link is invalid or has already been used.")),
             AuthError.EmailLinkExpired => new ErrorContent(StatusCodes.Status410Gone, ToastType.Warning,
                 TextBody("This link has expired.")),
-            AuthError.RecoveryRateLimited => new ErrorContent(StatusCodes.Status429TooManyRequests, ToastType.Warning,
-                TextBody("Too many recovery requests. Try again in a few minutes."))
+            AuthError.EmailLinkRateLimited => new ErrorContent(StatusCodes.Status429TooManyRequests, ToastType.Warning,
+                TextBody("Too many requests. Try again in a few minutes."))
         };
     }
 
@@ -119,6 +119,16 @@ internal static class ErrorContents
         {
             ValidationError validation => validation.ToContent(),
             StorageError storage => storage.ToContent(),
+            AuthError auth => auth.ToContent(),
+            DeliveryError delivery => delivery.ToContent()
+        };
+    }
+
+    extension(RequestRegistrationLinkError error)
+    {
+        internal ErrorContent ToContent() => error switch
+        {
+            ValidationError validation => validation.ToContent(),
             AuthError auth => auth.ToContent(),
             DeliveryError delivery => delivery.ToContent()
         };

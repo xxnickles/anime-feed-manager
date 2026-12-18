@@ -6,6 +6,7 @@ namespace AnimeFeedManager.Features.User;
 
 [JsonSerializable(typeof(UserRegistered))]
 [JsonSerializable(typeof(PasskeyRecoveryRequested))]
+[JsonSerializable(typeof(RegistrationLinkRequested))]
 [JsonSerializable(typeof(RunEmailLinkCleanup))]
 [EventPayloadSerializerContext(typeof(UserRegistered))]
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

@@ -118,6 +118,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `ImagesTelemetry.DownloadSpan` | `Images.Download` (child of `Tv.Library.Import`) | Images | Functions |
 | `SystemEventsTelemetry.UpdateSpan` | `SystemEvents.Update` | SystemEvents.Update | Functions |
 | `EmailLinkTelemetry.SendRecoveryLinkSpan` | `User.EmailLinks.SendRecoveryLink` | User.EmailLinks | Functions |
+| `EmailLinkTelemetry.SendRegistrationLinkSpan` | `User.EmailLinks.SendRegistrationLink` | User.EmailLinks | Functions |
 | `EmailLinkTelemetry.CleanupSpan` | `User.EmailLinks.Cleanup` | User.EmailLinks | Functions |
 | `FeedManagerTelemetry.BindSeriesSpan` | `Tv.FeedManager.BindSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.BackfillSeriesSpan` | `Tv.FeedManager.BackfillSeries` | Tv.FeedManager | Functions |
@@ -156,6 +157,8 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `SecurityTelemetry.LoginSpan` | `Security.Login` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryRequestSpan` | `Security.RecoveryRequest` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryInspectSpan` | `Security.RecoveryInspect` | Web.Security | Web |
+| `SecurityTelemetry.RegistrationRequestSpan` | `Security.RegistrationRequest` | Web.Security | Web |
+| `SecurityTelemetry.RegistrationInspectSpan` | `Security.RegistrationInspect` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryConfirmSpan` | `Security.RecoveryConfirm` | Web.Security | Web |
 | `SecurityTelemetry.PasskeysRemoveSpan` | `Security.PasskeysRemove` | Web.Security | Web |
 | `SecurityTelemetry.PasskeyOptionsSpan` | `Security.PasskeyOptions` | Web.Security | Web |

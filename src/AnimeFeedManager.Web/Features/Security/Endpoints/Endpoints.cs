@@ -8,7 +8,8 @@ internal static class Endpoints
     {
         group.MapPost("/login", SecurityHandlers.StartSignIn);
         group.MapPost(SecurityHandlers.CompleteSignInRoute, SecurityHandlers.CompleteSignIn);
-        group.MapPost("/register", SecurityHandlers.StartRegistration);
+        group.MapPost("/register", SecurityHandlers.RequestRegistration);
+        group.MapPost("/register/confirm", SecurityHandlers.StartRegistration);
         group.MapPost(SecurityHandlers.CompleteRegistrationRoute, SecurityHandlers.CompleteRegistration);
         group.MapPost("/recover", SecurityHandlers.RequestRecovery);
         group.MapPost("/recover/confirm", SecurityHandlers.StartRecovery);

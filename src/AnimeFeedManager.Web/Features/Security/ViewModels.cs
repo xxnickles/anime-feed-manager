@@ -17,6 +17,15 @@ public sealed class RegisterViewModel
     public string Email { get; set; } = string.Empty;
 }
 
+public sealed class RegisterConfirmViewModel
+{
+    [Required(AllowEmptyStrings = false)]
+    public string Token { get; set; } = string.Empty;
+
+    /// <summary>The browser's passkey response as JSON; empty until the ceremony ran.</summary>
+    public string Credential { get; set; } = string.Empty;
+}
+
 public sealed class PasskeyCredentialViewModel
 {
     /// <summary>The browser's passkey response as JSON.</summary>

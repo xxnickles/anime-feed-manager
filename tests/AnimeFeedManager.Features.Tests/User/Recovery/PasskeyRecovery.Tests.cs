@@ -30,14 +30,14 @@ public class PasskeyRecoveryTests
     }
 
     [Fact]
-    public async Task Should_Fail_With_RecoveryRateLimited_And_Queue_Nothing_When_Not_Permitted()
+    public async Task Should_Fail_With_EmailLinkRateLimited_And_Queue_Nothing_When_Not_Permitted()
     {
         var sender = new RecordingSender();
 
         var result = await PasskeyRecovery.RequestLink("someone@example.com", _ => false, sender.Send,
             TestContext.Current.CancellationToken);
 
-        result.AssertOnError(error => Assert.IsType<AuthError.RecoveryRateLimited>(error.Value));
+        result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkRateLimited>(error.Value));
         Assert.Empty(sender.Sent);
     }
 

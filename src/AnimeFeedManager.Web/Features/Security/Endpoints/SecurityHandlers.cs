@@ -76,33 +76,56 @@ internal static class SecurityHandlers
                 });
     }
 
-    internal static async Task<RazorComponentResult> StartRegistration(
+    internal static async Task<RazorComponentResult> RequestRegistration(
         [FromForm] RegisterViewModel viewModel,
+        IDomainPostman domainPostman,
+        ILogger<RegisterPage> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.RegistrationRequestSpan);
+        return await RegistrationLink.RequestLink(
+                viewModel.Email,
+                EmailRequestLimiter.Registration.Permit,
+                domainPostman.SendMessages,
+                cancellationToken)
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentResult(
+                _ => [RegistrationForm.SentFragment()],
+                error => error.ToContent(),
+                content => [RegistrationForm.ErrorFragment(viewModel, content.Message)]);
+    }
+
+    internal static async Task<RazorComponentResult> StartRegistration(
+        [FromForm] RegisterConfirmViewModel viewModel,
         HttpContext httpContext,
         ITableClientFactory tableClientFactory,
         ILogger<RegisterPage> logger,
         CancellationToken cancellationToken)
     {
         using var activity = Source.StartActivity(SecurityTelemetry.PasskeyOptionsSpan);
-        return await UserRegistration.Start(
-                viewModel.Email,
-                tableClientFactory.TableStorageExistentUserGetterByEmail(),
+        return await RegistrationLink.Inspect(
+                viewModel.Token,
+                tableClientFactory.TableStorageRegistrationLinkGetter(),
+                DateTimeOffset.UtcNow,
                 cancellationToken)
-            .Bind(registration => PasskeyCeremony.CreationOptions(httpContext, registration.UserId, registration.Email))
+            .Bind(link => PasskeyCeremony.CreationOptions(httpContext, link.Registration.UserId,
+                link.Registration.Email))
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .ToComponentResult(
                 options =>
                 [
-                    PasskeyPrompt.AsRenderFragment(RegistrationForm.Id, options, PasskeyPrompt.Ceremony.Create,
-                        CompleteRegistrationRoute, "Setting up your passkey...")
+                    PasskeyPrompt.AsRenderFragment(RegisterConfirmForm.Id, options, PasskeyPrompt.Ceremony.Create,
+                        CompleteRegistrationRoute, "Setting up your passkey...",
+                        new Dictionary<string, string> { [nameof(RegisterConfirmViewModel.Token)] = viewModel.Token })
                 ],
                 error => error.ToContent(),
-                content => [RegistrationForm.ErrorFragment(viewModel, content.Message)]);
+                content => [RegisterConfirmForm.ErrorFragment(viewModel, content.Message)]);
     }
 
     internal static async Task<RazorComponentResult> CompleteRegistration(
-        [FromForm] PasskeyCredentialViewModel viewModel,
+        [FromForm] RegisterConfirmViewModel viewModel,
         HttpContext httpContext,
         ITableClientFactory tableClientFactory,
         IDomainPostman domainPostman,
@@ -112,22 +135,29 @@ internal static class SecurityHandlers
         using var activity = Source.StartActivity(SecurityTelemetry.RegisterSpan);
         return await PasskeyCeremony.Attest(httpContext, viewModel.Credential)
             .MapError(error => (RegistrationError)error)
-            .Bind(attested => UserRegistration.Complete(
-                new NewRegistration(attested.Email, attested.UserId),
-                attested.Passkey,
-                tableClientFactory.TableStorageUserEmailIndexAdder(),
-                tableClientFactory.TableStorageUserEmailIndexReplacer(),
-                tableClientFactory.TableStorageExistentUserGetterByEmail(),
-                tableClientFactory.TableStoragePasskeyAdder(),
-                tableClientFactory.TableStorageUserUpdater(),
-                domainPostman.SendMessages,
-                cancellationToken))
+            .Bind(attested => RegistrationLink.Redeem(
+                    viewModel.Token,
+                    new NewRegistration(attested.Email, attested.UserId),
+                    tableClientFactory.TableStorageRegistrationLinkGetter(),
+                    tableClientFactory.TableStorageEmailLinkConsumer(),
+                    DateTimeOffset.UtcNow,
+                    cancellationToken)
+                .Bind(registration => UserRegistration.Complete(
+                    registration,
+                    attested.Passkey,
+                    tableClientFactory.TableStorageUserEmailIndexAdder(),
+                    tableClientFactory.TableStorageUserEmailIndexReplacer(),
+                    tableClientFactory.TableStorageExistentUserGetterByEmail(),
+                    tableClientFactory.TableStoragePasskeyAdder(),
+                    tableClientFactory.TableStorageUserUpdater(),
+                    domainPostman.SendMessages,
+                    cancellationToken)))
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .ToComponentResult(
-                _ => [RegistrationForm.SuccessFragment()],
+                _ => [RegisterConfirmForm.SuccessFragment()],
                 error => error.ToContent(),
-                content => [RegistrationForm.ErrorFragment(new RegisterViewModel(), content.Message)]);
+                content => [RegisterConfirmForm.ErrorFragment(viewModel, content.Message)]);
     }
 
     internal static async Task<RazorComponentResult> RequestRecovery(
@@ -139,7 +169,7 @@ internal static class SecurityHandlers
         using var activity = Source.StartActivity(SecurityTelemetry.RecoveryRequestSpan);
         return await PasskeyRecovery.RequestLink(
                 viewModel.Email,
-                RecoveryRequestLimiter.Permit,
+                EmailRequestLimiter.Recovery.Permit,
                 domainPostman.SendMessages,
                 cancellationToken)
             .MarkActivityErroredOnError()

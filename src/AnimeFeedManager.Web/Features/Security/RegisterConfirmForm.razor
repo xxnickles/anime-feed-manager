@@ -1,0 +1,65 @@
+@if (Registered)
+{
+    <div id="register-confirm-form" class="card-body">
+        <div class="flex flex-col items-center gap-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-success h-16 w-16" fill="none" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-center text-lg font-semibold">Account created successfully!</p>
+            <a class="btn btn-primary" href="/login">Sign in now</a>
+        </div>
+    </div>
+}
+else
+{
+    <EditForm id="register-confirm-form"
+              Model="Model"
+              hx-post="/register/confirm"
+              hx-swap="outerHTML"
+              hx-indicator="#register-confirm-loader"
+              class="card-body">
+
+        <input type="hidden" name="@nameof(Model.Token)" value="@Model.Token"/>
+
+        <div>
+            <h1 class="text-xl font-semibold">Create your passkey</h1>
+            <p class="mt-1 text-sm text-base-content/70">Your email is confirmed. Your device will ask you to create a passkey; the account is created once it's saved.</p>
+        </div>
+
+        <fieldset class="form-control mt-6">
+            <button type="submit" class="btn btn-primary">
+                Create passkey
+            </button>
+            <span id="register-confirm-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
+        </fieldset>
+
+        @if (Error is not null)
+        {
+            <FormAlert Message="Error" />
+            <p class="mt-2 text-sm text-base-content/70"><a class="link link-primary font-semibold" href="/register">Request a new link</a></p>
+        }
+    </EditForm>
+}
+
+@code {
+    public const string Id = "register-confirm-form";
+
+    [Parameter] public RegisterConfirmViewModel Model { get; set; } = new();
+    [Parameter] public RenderFragment? Error { get; set; }
+    [Parameter] public bool Registered { get; set; }
+
+    private static RenderFragment AsRenderFragment(RegisterConfirmViewModel model, RenderFragment? error, bool registered) =>
+        builder =>
+        {
+            builder.OpenComponent<RegisterConfirmForm>(0);
+            builder.AddAttribute(1, nameof(Model), model);
+            builder.AddAttribute(2, nameof(Error), error);
+            builder.AddAttribute(3, nameof(Registered), registered);
+            builder.CloseComponent();
+        };
+
+    public static RenderFragment ErrorFragment(RegisterConfirmViewModel model, RenderFragment error) =>
+        AsRenderFragment(model, error, false);
+
+    public static RenderFragment SuccessFragment() => AsRenderFragment(new RegisterConfirmViewModel(), null, true);
+}

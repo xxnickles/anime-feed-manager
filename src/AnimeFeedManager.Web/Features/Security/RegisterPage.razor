@@ -1,10 +1,51 @@
-@page "/Register"
+@page "/register"
+@using AnimeFeedManager.Features.User.Authentication.RegistrationProcess
+@using AnimeFeedManager.Features.User.Authentication.Storage.Stores
+@inject ITableClientFactory TableClientFactory
+@inject ILogger<RegisterPage> Logger
 
 <AppPageTitle Title="@PageTitle("Register")" />
 
 <TicketCard Kicker="Season pass" Title="Create an account" Footnote="Free, forever">
-    <RegistrationForm Model="new RegisterViewModel()"/>
+    @if (string.IsNullOrEmpty(Token))
+    {
+        <RegistrationForm Model="new RegisterViewModel()"/>
+    }
+    else if (_linkProblem is not null)
+    {
+        <EmailLinkProblem Message="_linkProblem" RequestHref="/register" />
+    }
+    else
+    {
+        <RegisterConfirmForm Model="new RegisterConfirmViewModel { Token = Token }" />
+    }
 </TicketCard>
 
 @code {
+    [SupplyParameterFromQuery(Name = "token")]
+    public string? Token { get; set; }
+
+    private static readonly ActivitySource Source = new(Telemetry.WebSecuritySource);
+
+    private RenderFragment? _linkProblem;
+
+    // Read-only: link scanners prefetch email links, so only the passkey completion consumes the token.
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrEmpty(Token))
+            return;
+
+        using var activity = Source.StartActivity(SecurityTelemetry.RegistrationInspectSpan);
+        await RegistrationLink.Inspect(
+                Token,
+                TableClientFactory.TableStorageRegistrationLinkGetter(),
+                DateTimeOffset.UtcNow,
+                CancellationToken.None)
+            .MarkActivityErroredOnError()
+            .FlushLogs(Logger)
+            // A link problem the user can act on: own panel at 200, not the Not Found page.
+            .Match(
+                _ => { },
+                error => _linkProblem = error.ToContent().Message);
+    }
 }

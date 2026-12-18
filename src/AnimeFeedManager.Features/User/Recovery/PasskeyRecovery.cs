@@ -144,7 +144,7 @@ public static class PasskeyRecovery
         : Validation<Email>.Invalid("The recovery email is not a valid address");
 
     private static Result<Email, AuthError> Permitted(Email email, RecoveryRequestPermit permit) =>
-        permit(email) ? email : new AuthError.RecoveryRateLimited();
+        permit(email) ? email : new AuthError.EmailLinkRateLimited();
 
     private static Result<ValidStoredUser, Warning> ToRecoverableUser(StoredUser user) => user switch
     {
@@ -172,9 +172,6 @@ public static class PasskeyRecovery
         NoRecoveryLink => new AuthError.EmailLinkInvalid()
     };
 
-    // Another request consumed the link between the read and the delete.
     private static RecoveryLinkError LostRaceAsInvalid(StorageError error) =>
-        error is StorageError.Conflict or StorageError.NotFound
-            ? (AuthError)new AuthError.EmailLinkInvalid()
-            : error;
+        error.IsLostRace() ? (AuthError)new AuthError.EmailLinkInvalid() : error;
 }

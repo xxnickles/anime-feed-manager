@@ -6,16 +6,6 @@ namespace AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 
 public static class UserRegistration
 {
-    /// <summary>Validates the email and picks the new user's id; fails when the email is already registered.</summary>
-    public static Task<Result<NewRegistration, RegistrationError>> Start(
-        string email,
-        ExistentUserGetterByEmail userGetter,
-        CancellationToken cancellationToken) =>
-        email.AsUserRegistration()
-            .MapError(error => (RegistrationError)error)
-            .WithOperationName(nameof(Start))
-            .Bind(registration => EnsureNotRegistered(registration, userGetter, cancellationToken));
-
     /// <summary>
     /// Claims the email, stores the verified passkey, then writes the user row that makes the account reachable.
     /// An existing email always fails, so a passkey-less account is reachable only through recovery.

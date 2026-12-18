@@ -13,10 +13,13 @@
     </div>
 
     <fieldset class="form-control mt-6">
-        <a class="btn btn-primary" href="/recover">Request a new link</a>
+        <a class="btn btn-primary" href="@RequestHref">Request a new link</a>
     </fieldset>
 </div>
 
 @code {
     [Parameter, EditorRequired] public RenderFragment Message { get; set; } = null!;
+
+    /// <summary>Page that issues a new link of the same kind.</summary>
+    [Parameter, EditorRequired] public string RequestHref { get; set; } = null!;
 }

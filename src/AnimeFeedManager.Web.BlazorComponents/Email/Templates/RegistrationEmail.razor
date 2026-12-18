@@ -1,0 +1,54 @@
+@implements AnimeFeedManager.Web.BlazorComponents.IRenderableComponent<RegistrationEmailModel>
+@using AnimeFeedManager.Web.BlazorComponents.Email.Shared
+@using static AnimeFeedManager.Web.BlazorComponents.Email.Shared.EmailPalette
+@if (ViewModel is not null)
+{
+    <EmailDocument Title="Create your account" Preheader="@($"Your sign-up link, valid for {ViewModel.ValidForMinutes} minutes.")">
+        <EmailMasthead Heading="🎟️ Create your account" Subheading="@($"Valid for {ViewModel.ValidForMinutes} minutes")"/>
+
+        <tr>
+            <td style="padding:0 0 20px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="afm-card" style="background-color:@Dark.Card; border-radius:@Radius;">
+                    <tr>
+                        <td style="padding:18px 16px 10px;">
+                            <p class="afm-text" style="margin:0; font-family:@Marker; font-size:17px; font-weight:700; color:@Dark.Text;">
+                                Hi,
+                            </p>
+                            <p class="afm-muted" style="margin:6px 0 16px; font-size:14px; line-height:1.5; color:@Dark.Muted;">
+                                Someone asked to create an Anime Feed Manager account with this address. Open the link on the device you want to sign in with to create your passkey.
+                            </p>
+                            <EmailButton Href="@ViewModel.Link" Text="Create your account"/>
+                            <p class="afm-muted" style="margin:8px 0 0; font-size:13px; line-height:1.5; color:@Dark.Muted;">
+                                The link works once and expires in @ViewModel.ValidForMinutes minutes.
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="afm-sep" style="padding:12px 16px 16px; border-top:1px dashed @Dark.Hairline;">
+                            <p class="afm-muted" style="margin:0 0 4px; font-size:12px; line-height:1.5; color:@Dark.Muted;">
+                                If the button doesn't work, paste this address into your browser:
+                            </p>
+                            @* word-break keeps the long token from widening the column on phones *@
+                            <a href="@ViewModel.Link" class="afm-text" style="font-size:12px; line-height:1.5; color:@Dark.Text; word-break:break-all;">
+                                @ViewModel.Link
+                            </a>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <EmailFooter Reason="If you didn't ask for this, ignore this email: no account is created without this link."/>
+    </EmailDocument>
+}
+
+@code {
+    [Parameter] public RegistrationEmailModel? ViewModel { get; set; }
+
+    public static RenderFragment AsRenderFragment(RegistrationEmailModel viewModel) => builder =>
+    {
+        builder.OpenComponent<RegistrationEmail>(0);
+        builder.AddAttribute(1, nameof(ViewModel), viewModel);
+        builder.CloseComponent();
+    };
+}

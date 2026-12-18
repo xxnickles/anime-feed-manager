@@ -14,41 +14,6 @@ public class UserRegistrationTests
     private static readonly NewRegistration Registration =
         new(AnEmail, NoEmptyString.FromString("new-user"));
 
-    #region Start Tests
-
-    [Fact]
-    public async Task Should_Reject_With_ValidationError_When_Email_Is_Invalid()
-    {
-        var result = await UserRegistration.Start("not-an-email", UserByEmail(new NotAStoredUser()),
-            TestContext.Current.CancellationToken);
-
-        result.AssertOnError(error => Assert.IsAssignableFrom<ValidationError>(error.Value));
-    }
-
-    [Fact]
-    public async Task Should_Fail_With_UserAlreadyExists_When_Email_Is_Registered()
-    {
-        var result = await UserRegistration.Start(AnEmail, UserByEmail(ExistingUser()),
-            TestContext.Current.CancellationToken);
-
-        result.AssertOnError(error => Assert.IsType<AuthError.UserAlreadyExists>(error.Value));
-    }
-
-    [Fact]
-    public async Task Should_Pick_A_User_Id_When_Email_Is_New()
-    {
-        var result = await UserRegistration.Start(AnEmail, UserByEmail(new NotAStoredUser()),
-            TestContext.Current.CancellationToken);
-
-        result.AssertOnSuccess(registration =>
-        {
-            Assert.Equal(AnEmail, registration.Email);
-            Assert.False(string.IsNullOrWhiteSpace(registration.UserId));
-        });
-    }
-
-    #endregion
-
     #region Complete Tests
 
     [Fact]
