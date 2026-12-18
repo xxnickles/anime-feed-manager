@@ -19,13 +19,16 @@
                           hx-target="@($"#{Id}")"
                           hx-swap="outerHTML">
                         <input type="hidden" name="@nameof(RenamePasskeyViewModel.CredentialId)" value="@passkey.Id.Encode()"/>
-                        <input name="@nameof(RenamePasskeyViewModel.Name)"
-                               value="@passkey.Name"
-                               required
-                               maxlength="@UserPasskeys.NameMaxLength"
-                               class="input input-sm input-ghost font-semibold w-full max-w-xs"
-                               aria-label="@($"Name of {passkey.Name}")"/>
-                        <button type="submit" class="btn btn-ghost btn-xs">Rename</button>
+                        <div class="join w-full max-w-xs">
+                            <input name="@nameof(RenamePasskeyViewModel.Name)"
+                                   value="@passkey.Name"
+                                   required
+                                   maxlength="@UserPasskeys.NameMaxLength"
+                                   class="input input-sm join-item font-semibold w-full"
+                                   aria-label="@($"Name of {passkey.Name}")"
+                                   _="on input if my value.trim() is my defaultValue add @@disabled to the next <button/> else remove @@disabled from the next <button/> end"/>
+                            <button type="submit" class="btn btn-sm btn-neutral join-item" disabled>Rename</button>
+                        </div>
                         @if (IsCurrent(passkey))
                         {
                             <span class="badge badge-sm badge-soft badge-primary">Current session</span>
