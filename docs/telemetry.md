@@ -96,6 +96,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AnimeFeedManager.SystemEvents.Update` | System event update/dispatch | Functions |
 | `AnimeFeedManager.Tv.FeedManager` | Nyaa feed bindings: bind, backfill, automated binding, settlement | Functions |
 | `AnimeFeedManager.Tv.FeedManager.Queries` | Feed manager admin queries and the public release listing | Web |
+| `AnimeFeedManager.Tv.Artwork` | Featured-season artwork snapshot for the auth pages | Functions |
 | `AnimeFeedManager.Messaging` | Queue send and process spans | Web, Functions |
 | `AnimeFeedManager.Images` | Series image provisioning | Functions |
 | `AnimeFeedManager.User.EmailLinks` | Recovery and registration link emails, expired link cleanup | Functions |
@@ -128,6 +129,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `FeedManagerTelemetry.QuerySeriesSpan` | `Tv.FeedManager.QuerySeries` | Tv.FeedManager.Queries | Web |
 | `FeedManagerTelemetry.SearchReleasesSpan` | `Tv.FeedManager.SearchReleases` | Tv.FeedManager.Queries | Web |
 | `FeedManagerTelemetry.QueryReleaseListingSpan` | `Tv.FeedManager.QueryReleaseListing` | Tv.FeedManager.Queries | Web |
+| `ArtworkTelemetry.GenerateSpan` | `Tv.Artwork.Generate` | Tv.Artwork | Functions |
 | `RealTimeTelemetry.NegotiateSpan` | `RealTime.Negotiate` | Web.RealTime | Web |
 | `AdminTelemetry.UpdateTvSeasonSpan` | `Admin.UpdateTvSeason` | Web.Admin | Web |
 | `AdminTelemetry.UpdateLatestTvSeasonSpan` | `Admin.UpdateLatestTvSeason` | Web.Admin | Web |
@@ -136,6 +138,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AdminTelemetry.TriggerFeedSettlementSpan` | `Admin.TriggerFeedSettlement` | Web.Admin | Web |
 | `AdminTelemetry.TriggerEmailLinkCleanupSpan` | `Admin.TriggerEmailLinkCleanup` | Web.Admin | Web |
 | `AdminTelemetry.SetFeaturedSeasonSpan` | `Admin.SetFeaturedSeason` | Web.Admin | Web |
+| `AdminTelemetry.RegenerateFeaturedArtworkSpan` | `Admin.RegenerateFeaturedArtwork` | Web.Admin | Web |
 | `AdminTelemetry.LibraryScrapSummarySpan` | `Admin.LibraryScrapSummary` | Web.Admin | Web |
 | `AdminTelemetry.NotificationSummarySpan` | `Admin.NotificationSummary` | Web.Admin | Web |
 | `AdminTelemetry.LastScrapeStatSpan` | `Admin.LastScrapeStat` | Web.Admin | Web |
@@ -223,6 +226,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `nyaa.tie_count` | Schedule shows automated binding left unbound on a tie. |
 | `nyaa.stamped_count` | Feeds stamped complete by feed settlement. |
 | `nyaa.retired_count` | Feeds retired (untracked, library completed) by feed settlement. |
+| `artwork.cover_count` | Distinct covers stored in the featured-season artwork snapshot. |
 | `image.name` | Image file name. |
 | `image.size` | Stored payload size in bytes. |
 | `image.content_type` | Served media type. |

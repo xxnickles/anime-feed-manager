@@ -1,3 +1,4 @@
+using AnimeFeedManager.Features.Images;
 using AnimeFeedManager.Features.Tv.Artwork.Storage;
 using AnimeFeedManager.Features.Tv.Artwork.Storage.Stores;
 
@@ -18,10 +19,9 @@ public sealed record SeasonWall(ImmutableArray<Uri> Slots)
         if (artwork.Covers.IsEmpty)
             return Empty;
 
-        var root = blobServiceUri.AbsoluteUri.EndsWith('/') ? blobServiceUri : new Uri(blobServiceUri.AbsoluteUri + "/");
         return new SeasonWall([
             ..Enumerable.Range(0, SlotCount)
-                .Select(slot => new Uri(root, artwork.Covers[slot % artwork.Covers.Length]))
+                .Select(slot => blobServiceUri.ResolveImagePath(artwork.Covers[slot % artwork.Covers.Length]))
         ]);
     }
 }

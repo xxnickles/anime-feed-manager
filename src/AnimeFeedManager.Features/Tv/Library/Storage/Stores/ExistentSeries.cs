@@ -1,3 +1,4 @@
+using AnimeFeedManager.Features.Images;
 using IdHelpers = AnimeFeedManager.Features.Common.IdHelpers;
 
 namespace AnimeFeedManager.Features.Tv.Library.Storage.Stores;
@@ -130,19 +131,10 @@ public static class ExistentSeries
         entity.FeedTitle,
         StoredAlternativeTitles.Parse(entity.AlternativeTitles),
         (SeriesStatus) entity.Status,
-        entity.ImagePath is not null ? GetUri(publicBlobUri, entity.ImagePath) : null,
+        entity.ImagePath is not null ? publicBlobUri.ResolveImagePath(entity.ImagePath) : null,
         entity.Timestamp,
         SeriesBroadcast.ToExpectedEpisodes(entity.Episodes),
         SeriesBroadcast.ToBroadcastHint(entity.SubTime, entity.Date, entity.Streams));
-
-    private static Uri GetUri(Uri publicBlobUri, string imagePath)
-    {
-        var baseAsDir = publicBlobUri.AbsoluteUri.EndsWith("/")
-            ? publicBlobUri
-            : new Uri(publicBlobUri.AbsoluteUri + "/");
-
-        return new Uri(baseAsDir, imagePath);
-    }
 
     private static TvSeriesInfo Mapper(AnimeInfoStorage entity)
         => string.IsNullOrWhiteSpace(entity.ImagePath)

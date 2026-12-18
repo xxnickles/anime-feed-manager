@@ -16,6 +16,7 @@ internal static class Endpoints
 
         var seasonsGroup = adminGroup.MapGroup("/seasons");
         seasonsGroup.MapPut("/featured", SeasonAdminHandlers.SetFeatured);
+        seasonsGroup.MapPost("/featured-artwork", SeasonAdminHandlers.RegenerateFeaturedArtwork);
 
         var accountsGroup = adminGroup.MapGroup("/accounts");
         accountsGroup.MapPost("/cleanup-email-links", AccountAdminHandlers.TriggerEmailLinkCleanup);

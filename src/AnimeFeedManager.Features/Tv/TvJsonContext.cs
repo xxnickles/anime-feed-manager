@@ -1,3 +1,4 @@
+using AnimeFeedManager.Features.Tv.Artwork.Events;
 using AnimeFeedManager.Features.Tv.Artwork.Storage;
 using AnimeFeedManager.Features.Tv.FeedManager.Events;
 using AnimeFeedManager.Features.Tv.FeedManager.Storage;
@@ -16,6 +17,7 @@ namespace AnimeFeedManager.Features.Tv;
 [JsonSerializable(typeof(BackfillNyaaSeries))]
 [JsonSerializable(typeof(RunAutomatedBinding))]
 [JsonSerializable(typeof(RunFeedSettlement))]
+[JsonSerializable(typeof(FeaturedArtworkRequested))]
 // Event Payloads
 [JsonSerializable(typeof(ScrapTvLibraryResult))]
 [EventPayloadSerializerContext(typeof(ScrapTvLibraryResult))]
@@ -35,6 +37,10 @@ namespace AnimeFeedManager.Features.Tv;
 [EventPayloadSerializerContext(typeof(AutomatedBindingFailed))]
 [JsonSerializable(typeof(NyaaBackfillFailed))]
 [EventPayloadSerializerContext(typeof(NyaaBackfillFailed))]
+[JsonSerializable(typeof(FeaturedArtworkGenerated))]
+[EventPayloadSerializerContext(typeof(FeaturedArtworkGenerated))]
+[JsonSerializable(typeof(FeaturedArtworkFailed))]
+[EventPayloadSerializerContext(typeof(FeaturedArtworkFailed))]
 // Stored records
 [JsonSerializable(typeof(NyaaPoll))]
 [JsonSerializable(typeof(FeaturedArtwork))]

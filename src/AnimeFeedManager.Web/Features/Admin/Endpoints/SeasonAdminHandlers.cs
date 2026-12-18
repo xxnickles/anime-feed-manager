@@ -1,6 +1,8 @@
 ﻿using AnimeFeedManager.Features.Common;
 using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.Seasons.Events;
+using AnimeFeedManager.Features.Seasons.Storage;
+using AnimeFeedManager.Features.Tv.Artwork;
 using AnimeFeedManager.Web.Features.Admin.SeasonCards;
 
 namespace AnimeFeedManager.Web.Features.Admin.Endpoints;
@@ -25,5 +27,21 @@ internal static class SeasonAdminHandlers
             .FlushLogs(logger)
             .ToComponentNotification(viewModel, error => error.ToContent())
             .For<FeaturedSeasonUpdate>();
+    }
+
+    internal static async Task<RazorComponentResult> RegenerateFeaturedArtwork(
+        [FromForm] Noop noop,
+        [FromServices] ITableClientFactory tableClientFactory,
+        [FromServices] IDomainPostman domainPostman,
+        [FromServices] ILogger<FeaturedArtworkTrigger> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(AdminTelemetry.RegenerateFeaturedArtworkSpan);
+        return await FeaturedArtworkRequest.ForFeaturedSeason(tableClientFactory.TableStorageLatestSeason,
+                domainPostman.SendMessages, cancellationToken)
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentNotification(new Noop(), error => error.ToContent())
+            .For<FeaturedArtworkTrigger>();
     }
 }

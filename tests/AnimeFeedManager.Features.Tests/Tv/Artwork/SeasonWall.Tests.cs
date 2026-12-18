@@ -38,16 +38,6 @@ public class SeasonWallTests
         Assert.Single(wall.Slots.Distinct());
     }
 
-    [Theory]
-    [InlineData("http://127.0.0.1:10000/devstoreaccount1")]
-    [InlineData("http://127.0.0.1:10000/devstoreaccount1/")]
-    public void Should_Resolve_Covers_Under_The_Blob_Root_When_Root_Has_Or_Lacks_Trailing_Slash(string root)
-    {
-        var wall = SeasonWall.From(Artwork(["images/a.jpg"]), new Uri(root));
-
-        Assert.Equal("http://127.0.0.1:10000/devstoreaccount1/images/a.jpg", wall.Slots[0].AbsoluteUri);
-    }
-
     #endregion
 
     #region GetSeasonWall

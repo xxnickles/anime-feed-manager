@@ -9,6 +9,7 @@ internal static class AdminTelemetry
     public const string TriggerFeedSettlementSpan = "Admin.TriggerFeedSettlement";
     public const string TriggerEmailLinkCleanupSpan = "Admin.TriggerEmailLinkCleanup";
     public const string SetFeaturedSeasonSpan = "Admin.SetFeaturedSeason";
+    public const string RegenerateFeaturedArtworkSpan = "Admin.RegenerateFeaturedArtwork";
     public const string LibraryScrapSummarySpan = "Admin.LibraryScrapSummary";
     public const string NotificationSummarySpan = "Admin.NotificationSummary";
     public const string LastScrapeStatSpan = "Admin.LastScrapeStat";

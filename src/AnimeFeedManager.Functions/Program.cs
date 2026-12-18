@@ -23,6 +23,7 @@ builder.AddServiceDefaults(
     Telemetry.TvSubscriptionsFeedSource,
     Telemetry.TvSubscriptionsManagementSource,
     Telemetry.TvFeedManagerSource,
+    Telemetry.TvArtworkSource,
     Telemetry.UserEmailLinksSource,
     Telemetry.MessagingSource);
 
