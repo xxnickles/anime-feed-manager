@@ -6,7 +6,7 @@
 
 <AppPageTitle Title="@PageTitle("Register")" />
 
-<TicketCard Kicker="Season pass" Title="Create an account" Footnote="Free, forever">
+<SeasonWallPanel>
     @if (string.IsNullOrEmpty(Token))
     {
         <RegistrationForm Model="new RegisterViewModel()"/>
@@ -19,7 +19,7 @@
     {
         <RegisterConfirmForm Model="new RegisterConfirmViewModel { Token = Token }" />
     }
-</TicketCard>
+</SeasonWallPanel>
 
 @code {
     [SupplyParameterFromQuery(Name = "token")]

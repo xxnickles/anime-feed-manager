@@ -114,6 +114,43 @@
     }
 }
 
+/* Auth-page season wall (SeasonWallPanel). Each column renders its posters twice, so -50% is one seamless loop. */
+@keyframes season-wall-up {
+    from { transform: translateY(0); }
+    to { transform: translateY(-50%); }
+}
+
+@keyframes season-wall-down {
+    from { transform: translateY(-50%); }
+    to { transform: translateY(0); }
+}
+
+@utility season-wall-up {
+    animation: season-wall-up 70s linear infinite;
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@utility season-wall-down {
+    animation: season-wall-down 80s linear infinite;
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@utility season-wall-fade {
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+
+/* Zero-cover phone backdrop: theme tokens only, so it follows every theme. */
+@utility season-wall-empty {
+    background: linear-gradient(135deg,
+        color-mix(in oklab, var(--color-secondary) 38%, var(--color-base-200)) 0%,
+        color-mix(in oklab, var(--color-primary) 34%, var(--color-base-200)) 55%,
+        color-mix(in oklab, var(--color-accent) 34%, var(--color-base-200)) 100%);
+}
+
 /* Apply input-error styling to label when it contains an input with .invalid class */
 
 label:has(.invalid) {

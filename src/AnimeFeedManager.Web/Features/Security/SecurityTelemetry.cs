@@ -13,4 +13,5 @@ internal static class SecurityTelemetry
     public const string PasskeyOptionsSpan = "Security.PasskeyOptions";
     public const string PasskeyAddSpan = "Security.PasskeyAdd";
     public const string PasskeyRenameSpan = "Security.PasskeyRename";
+    public const string SeasonWallSpan = "Security.SeasonWall";
 }

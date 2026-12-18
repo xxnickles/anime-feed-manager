@@ -6,7 +6,7 @@
 
 <AppPageTitle Title="@PageTitle("Recover Access")" />
 
-<TicketCard Kicker="Lost ticket" Title="Recover access" Footnote="Single use">
+<SeasonWallPanel>
     @if (string.IsNullOrEmpty(Token))
     {
         <RecoverRequestForm Model="new RecoverRequestViewModel()" />
@@ -19,7 +19,7 @@
     {
         <RecoverConfirmForm Model="new RecoverConfirmViewModel { Token = Token }" />
     }
-</TicketCard>
+</SeasonWallPanel>
 
 @code {
     [SupplyParameterFromQuery(Name = "token")]

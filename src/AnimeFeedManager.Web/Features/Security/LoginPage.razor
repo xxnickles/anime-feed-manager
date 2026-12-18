@@ -2,9 +2,9 @@
 
 <AppPageTitle Title="@PageTitle("Login")" />
 
-<TicketCard Kicker="Admit one" Title="Welcome back" Footnote="Passkey only">
+<SeasonWallPanel>
     <LoginForm Model="new LoginViewModel { ReturnUrl = ReturnUrl }" />
-</TicketCard>
+</SeasonWallPanel>
 
 @code {
     [SupplyParameterFromQuery(Name = "returnUrl")]

@@ -1,11 +1,11 @@
 @if (Registered)
 {
-    <div id="register-confirm-form" class="card-body">
+    <div id="register-confirm-form">
         <div class="flex flex-col items-center gap-4">
             <svg xmlns="http://www.w3.org/2000/svg" class="stroke-success h-16 w-16" fill="none" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <p class="text-center text-lg font-semibold">Account created successfully!</p>
+            <p class="text-center text-2xl font-bold">Account created successfully!</p>
             <a class="btn btn-primary" href="/login">Sign in now</a>
         </div>
     </div>
@@ -17,26 +17,23 @@ else
               hx-post="/register/confirm"
               hx-swap="outerHTML"
               hx-indicator="#register-confirm-loader"
-              class="card-body">
+              class="flex flex-col gap-5">
 
         <input type="hidden" name="@nameof(Model.Token)" value="@Model.Token"/>
 
-        <div>
-            <h1 class="text-xl font-semibold">Create your passkey</h1>
-            <p class="mt-1 text-sm text-base-content/70">Your email is confirmed. Your device will ask you to create a passkey; the account is created once it's saved.</p>
-        </div>
+        <AuthHeading Kicker="New season, new start" Title="Create your passkey">Your email is confirmed. Your device will ask you to create a passkey; the account is created once it's saved.</AuthHeading>
 
-        <fieldset class="form-control mt-6">
-            <button type="submit" class="btn btn-primary">
+        <fieldset class="flex flex-col gap-2">
+            <button type="submit" class="btn btn-primary h-[50px] w-full text-[15px]">
                 Create passkey
             </button>
-            <span id="register-confirm-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
+            <span id="register-confirm-loader" class="loading loading-spinner loading-sm htmx-indicator mx-auto"></span>
         </fieldset>
 
         @if (Error is not null)
         {
             <FormAlert Message="Error" />
-            <p class="mt-2 text-sm text-base-content/70"><a class="link link-primary font-semibold" href="/register">Request a new link</a></p>
+            <p class="text-sm text-base-content/70"><a class="link link-primary font-semibold" href="/register">Request a new link</a></p>
         }
     </EditForm>
 }
