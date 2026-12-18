@@ -1,10 +1,26 @@
 @using AnimeFeedManager.Features.User.Passkeys
 
-<div id="@Id">
-    <ul class="list bg-base-100 rounded-box shadow-sm">
+<div id="@Id" class="overflow-hidden rounded-box border-2 border-base-content/15 bg-base-200">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-base-content/10 bg-base-300 px-4 py-3">
+        <span class="text-sm font-semibold text-base-content/75">@CountLabel</span>
+        <form id="@RemoveFormId"
+              class="flex items-center gap-3"
+              hx-post="@RemoveRoute"
+              hx-target="@($"#{Id}")"
+              hx-swap="outerHTML"
+              hx-indicator="#passkey-loader"
+              hx-confirm="Remove the selected passkeys? They will no longer sign you in to this site.">
+            <span id="passkey-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+            <button type="submit" class="btn btn-error btn-outline btn-sm" disabled="@(!HasRemovable)">
+                Remove selected
+            </button>
+        </form>
+    </div>
+
+    <ul>
         @foreach (var passkey in Ordered)
         {
-            <li class="list-row items-center">
+            <li class="group flex items-center gap-4 border-b border-base-content/10 last:border-b-0 px-4 py-3 [&.editing]:bg-info/5">
                 @* Lives outside the removal form: rows hold their own rename form, and forms can't nest. *@
                 <input type="checkbox"
                        form="@RemoveFormId"
@@ -13,61 +29,58 @@
                        value="@passkey.Id.Encode()"
                        disabled="@IsCurrent(passkey)"
                        aria-label="@($"Select {passkey.Name}")"/>
-                <div class="list-col-grow">
-                    <form class="flex flex-wrap items-center gap-2"
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-2 group-[.editing]:hidden">
+                        <span class="font-bold break-all">@passkey.Name</span>
+                        @if (IsCurrent(passkey))
+                        {
+                            <span class="badge badge-sm badge-soft badge-primary">Current session</span>
+                        }
+                    </div>
+                    <form class="hidden flex-wrap items-center gap-2 group-[.editing]:flex"
                           hx-post="@RenameRoute"
                           hx-target="@($"#{Id}")"
                           hx-swap="outerHTML">
                         <input type="hidden" name="@nameof(RenamePasskeyViewModel.CredentialId)" value="@passkey.Id.Encode()"/>
-                        <div class="join w-full max-w-xs">
-                            <input name="@nameof(RenamePasskeyViewModel.Name)"
+                        <div class="join w-full max-w-sm">
+                            <input type="text"
+                                   name="@nameof(RenamePasskeyViewModel.Name)"
                                    value="@passkey.Name"
                                    required
                                    maxlength="@UserPasskeys.NameMaxLength"
                                    class="input input-sm join-item font-semibold w-full"
                                    aria-label="@($"Name of {passkey.Name}")"
                                    _="on input if my value.trim() is my defaultValue add @@disabled to the next <button/> else remove @@disabled from the next <button/> end"/>
-                            <button type="submit" class="btn btn-sm btn-neutral join-item" disabled>Rename</button>
+                            <button type="submit" class="btn btn-sm btn-neutral join-item" disabled>Save</button>
                         </div>
-                        @if (IsCurrent(passkey))
-                        {
-                            <span class="badge badge-sm badge-soft badge-primary">Current session</span>
-                        }
+                        <button type="reset"
+                                class="btn btn-sm btn-ghost"
+                                _="on click remove .editing from the closest <li/> then add @@disabled to the previous <button[type=submit]/>">
+                            Cancel
+                        </button>
                     </form>
-                    <p class="mt-1 text-xs text-base-content/60">
+                    <p class="text-xs text-base-content/60">
                         Added @passkey.CreatedAt.ToString("MMM d, yyyy") · @LastUsed(passkey)
                     </p>
                 </div>
+                <button type="button"
+                        class="btn btn-ghost btn-sm btn-square group-[.editing]:hidden"
+                        aria-label="@($"Rename {passkey.Name}")"
+                        _="on click add .editing to the closest <li/> then focus the first <input[type=text]/> in the closest <li/>">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-4" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>
+                    </svg>
+                </button>
             </li>
         }
     </ul>
 
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-        <form id="@RemoveFormId"
-              hx-post="@RemoveRoute"
-              hx-target="@($"#{Id}")"
-              hx-swap="outerHTML"
-              hx-indicator="#passkey-loader"
-              hx-confirm="Remove the selected passkeys? They will no longer sign you in to this site.">
-            <button type="submit" class="btn btn-error btn-sm" disabled="@(!HasRemovable)">
-                Remove selected
-            </button>
-        </form>
-        <form hx-post="@AddRoute"
-              hx-target="@($"#{Id}")"
-              hx-swap="outerHTML"
-              hx-indicator="#passkey-loader">
-            <button type="submit" class="btn btn-primary btn-sm">Add a passkey</button>
-        </form>
-        <span id="passkey-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
-    </div>
 </div>
 
 @code {
     public const string Id = "passkeys";
     public const string RemoveRoute = "/user-passkeys/remove";
     public const string RenameRoute = "/user-passkeys/rename";
-    public const string AddRoute = "/user-passkeys/add";
     private const string RemoveFormId = "passkey-remove";
 
     [Parameter, EditorRequired] public ImmutableArray<StoredPasskey> Passkeys { get; set; } = [];
@@ -75,6 +88,8 @@
 
     private IEnumerable<StoredPasskey> Ordered =>
         Passkeys.OrderByDescending(passkey => passkey.LastUsedAt ?? passkey.CreatedAt);
+
+    private string CountLabel => Passkeys.Length == 1 ? "1 passkey" : $"{Passkeys.Length} passkeys";
 
     private bool HasRemovable => Passkeys.Any(passkey => !IsCurrent(passkey));
 

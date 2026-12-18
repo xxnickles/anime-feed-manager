@@ -1,54 +1,67 @@
 @using AnimeFeedManager.Features.User.Accounts
 
-<div id="@Id" class="card bg-base-200 shadow-sm max-w-2xl">
-    <div class="card-body gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-            <h2 class="card-title text-lg break-all">@Account.Email</h2>
-            <span class="badge badge-sm @(IsAdmin ? "badge-primary" : "badge-ghost")">@Account.Role</span>
-            @if (IsSelf)
-            {
-                <span class="badge badge-sm badge-soft badge-info">You</span>
-            }
-        </div>
-
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt class="text-base-content/60">User id</dt>
-            <dd class="font-mono break-all">@Account.UserId</dd>
-            <dt class="text-base-content/60">Passkeys</dt>
-            <dd>@Account.PasskeyCount</dd>
-        </dl>
-
-        <div class="flex flex-wrap items-center gap-3">
-            <form hx-post="@AccountRoutes.Role"
-                  hx-target="@($"#{Id}")"
-                  hx-swap="outerHTML"
-                  hx-indicator="#account-loader"
-                  hx-confirm="@RoleConfirm">
-                <input type="hidden" name="@nameof(AccountRoleViewModel.UserId)" value="@Account.UserId"/>
-                <input type="hidden" name="@nameof(AccountRoleViewModel.Grant)" value="@((!IsAdmin).ToString())"/>
-                <button type="submit" class="btn btn-sm btn-neutral" disabled="@IsSelf">
-                    @(IsAdmin ? "Revoke admin" : "Make admin")
-                </button>
-            </form>
-            <form hx-post="@AccountRoutes.Remove"
-                  hx-target="@($"#{Id}")"
-                  hx-swap="outerHTML"
-                  hx-indicator="#account-loader"
-                  hx-confirm="Remove this account and all its data? The owner gets an email; this can't be undone.">
-                <input type="hidden" name="@nameof(AccountRemovalViewModel.UserId)" value="@Account.UserId"/>
-                <button type="submit" class="btn btn-sm btn-error" disabled="@(IsSelf || IsAdmin)">Remove account</button>
-            </form>
-            <span id="account-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
-        </div>
-
+<div id="@Id" class="mt-1">
+    <header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-base-content/10 pb-5">
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-primary break-all">@Account.Email</h1>
+        <span class="badge @(IsAdmin ? "badge-primary" : "badge-outline")">@Account.Role</span>
         @if (IsSelf)
         {
-            <p class="text-xs text-base-content/60">This is your account: its role can't be changed and it can't be removed here.</p>
+            <span class="badge badge-soft badge-info">You</span>
         }
-        else if (IsAdmin)
-        {
-            <p class="text-xs text-base-content/60">Revoke admin access before removing this account.</p>
-        }
+    </header>
+
+    <div class="flex flex-col divide-y-2 divide-base-content/10">
+        <SettingsSection Title="Profile" Description="What the account holds.">
+            <dl class="grid grid-cols-[max-content_minmax(0,1fr)] overflow-hidden rounded-box border-2 border-base-content/15 bg-base-200 text-sm">
+                <dt class="border-b border-base-content/10 px-4 py-3 text-base-content/60">Email</dt>
+                <dd class="border-b border-base-content/10 px-4 py-3 font-semibold break-all">@Account.Email</dd>
+                <dt class="border-b border-base-content/10 px-4 py-3 text-base-content/60">User id</dt>
+                <dd class="border-b border-base-content/10 px-4 py-3 font-mono break-all">@Account.UserId</dd>
+                <dt class="px-4 py-3 text-base-content/60">Passkeys</dt>
+                <dd class="px-4 py-3 font-semibold">@Account.PasskeyCount</dd>
+            </dl>
+        </SettingsSection>
+
+        <SettingsSection Title="Role" Description="Admins manage seasons, feeds and accounts.">
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-box border-2 border-base-content/15 bg-base-200 p-4">
+                <div class="flex flex-[1_1_20rem] flex-col gap-1">
+                    <h3 class="font-bold">@(IsAdmin ? "Admin" : "Regular user")</h3>
+                    <p class="text-sm text-base-content/70">@RoleHint</p>
+                </div>
+                <form class="flex items-center gap-3"
+                      hx-post="@AccountRoutes.Role"
+                      hx-target="@($"#{Id}")"
+                      hx-swap="outerHTML"
+                      hx-indicator="#account-role-loader"
+                      hx-confirm="@RoleConfirm">
+                    <input type="hidden" name="@nameof(AccountRoleViewModel.UserId)" value="@Account.UserId"/>
+                    <input type="hidden" name="@nameof(AccountRoleViewModel.Grant)" value="@((!IsAdmin).ToString())"/>
+                    <span id="account-role-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+                    <button type="submit" class="btn @(IsAdmin ? "btn-outline" : "btn-neutral")" disabled="@IsSelf">
+                        @(IsAdmin ? "Revoke admin" : "Make admin")
+                    </button>
+                </form>
+            </div>
+        </SettingsSection>
+
+        <SettingsSection Title="Danger zone" Description="Actions here can't be undone." Danger>
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-box border-2 border-error/45 bg-error/5 p-4">
+                <div class="flex flex-[1_1_20rem] flex-col gap-1">
+                    <h3 class="font-bold">Remove account</h3>
+                    <p class="text-sm text-base-content/70">@RemoveHint</p>
+                </div>
+                <form class="flex items-center gap-3"
+                      hx-post="@AccountRoutes.Remove"
+                      hx-target="@($"#{Id}")"
+                      hx-swap="outerHTML"
+                      hx-indicator="#account-remove-loader"
+                      hx-confirm="Remove this account and all its data? The owner gets an email; this can't be undone.">
+                    <input type="hidden" name="@nameof(AccountRemovalViewModel.UserId)" value="@Account.UserId"/>
+                    <span id="account-remove-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+                    <button type="submit" class="btn btn-error btn-outline" disabled="@(IsSelf || IsAdmin)">Remove account</button>
+                </form>
+            </div>
+        </SettingsSection>
     </div>
 </div>
 
@@ -59,6 +72,20 @@
     [Parameter] public bool IsSelf { get; set; }
 
     private bool IsAdmin => Account.Role.IsAdmin();
+
+    private string RoleHint => (IsSelf, IsAdmin) switch
+    {
+        (true, _) => "This is your account: its role can't be changed here.",
+        (_, true) => "Revoking admin access signs its owner out.",
+        _ => "Making this account an admin signs its owner out and emails them."
+    };
+
+    private string RemoveHint => (IsSelf, IsAdmin) switch
+    {
+        (true, _) => "This is your account: it can't be removed here.",
+        (_, true) => "Revoke admin access before removing this account.",
+        _ => "Removes the account and all its data. The owner gets an email."
+    };
 
     private string RoleConfirm => IsAdmin
         ? "Revoke admin access from this account? Its owner will be signed out."

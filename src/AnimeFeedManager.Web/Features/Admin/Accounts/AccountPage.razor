@@ -12,10 +12,7 @@
 
 <AppPageTitle Title="@PageTitle("Account")"/>
 
-<header class="mb-6 flex flex-col gap-1">
-    <AdminBreadcrumbs Trail="@Trail"/>
-    <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-primary">Account</h1>
-</header>
+<AdminBreadcrumbs Trail="@Trail"/>
 
 @if (_account is { } account)
 {
