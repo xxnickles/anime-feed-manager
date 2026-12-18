@@ -1,3 +1,4 @@
+using AnimeFeedManager.Features.Tv.Artwork.Storage;
 using AnimeFeedManager.Features.Tv.FeedManager.Events;
 using AnimeFeedManager.Features.Tv.FeedManager.Storage;
 using AnimeFeedManager.Features.Tv.Library.Events;
@@ -36,5 +37,6 @@ namespace AnimeFeedManager.Features.Tv;
 [EventPayloadSerializerContext(typeof(NyaaBackfillFailed))]
 // Stored records
 [JsonSerializable(typeof(NyaaPoll))]
+[JsonSerializable(typeof(FeaturedArtwork))]
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 internal partial class TvJsonContext : JsonSerializerContext;
