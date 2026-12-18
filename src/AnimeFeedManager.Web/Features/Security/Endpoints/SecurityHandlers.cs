@@ -228,11 +228,9 @@ internal static class SecurityHandlers
         return Results.Ok();
     }
 
-    // Guards against open redirects: only same-site absolute paths are honoured.
+    // The htmx path writes this into HX-Redirect unchecked, so it must reject `//host` and `/\host` too.
     private static string LocalReturnUrl(string? returnUrl) =>
-        !string.IsNullOrWhiteSpace(returnUrl) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//")
-            ? returnUrl
-            : "/";
+        RedirectHttpResult.IsLocalUrl(returnUrl) ? returnUrl! : "/";
 
     private static ClaimsPrincipal CreatePrincipal(SignedInUser signedIn)
     {

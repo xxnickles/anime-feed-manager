@@ -80,13 +80,27 @@ jobs:
             ADMIN_USER_ID=$(echo "$ADMIN_USER_ID" | tr -d '[:space:]')
             ADMIN_EMAIL=$(echo "$ADMIN_EMAIL" | tr -d '\n\r' | xargs)
 
-            echo "Checking for admin user with RowKey: $ADMIN_USER_ID"
+            # Keys mirror UserKeys: user row {id}/user; email index email-{sha256(trimmed, lowercased email)}/index
+            EMAIL_PARTITION="email-$(printf '%s' "$ADMIN_EMAIL" | tr '[:upper:]' '[:lower:]' | sha256sum | cut -d' ' -f1)"
+            TABLE_ARGS=(--table-name Users --account-name amfstorage --auth-mode login)
 
-            # Check if admin user already exists
-            if az storage entity show --table-name Users --account-name amfstorage --auth-mode login --partition-key user-group --row-key "$ADMIN_USER_ID" 2>/dev/null; then
-              echo "Admin user already exists, skipping seed"
+            # User row first: an index row without its user is treated as a stale claim by registration
+            if az storage entity show "${TABLE_ARGS[@]}" --partition-key "$ADMIN_USER_ID" --row-key user >/dev/null 2>&1; then
+              echo "Admin user row already exists, skipping"
             else
-              echo "Seeding admin user with email: $ADMIN_EMAIL"
-              az storage entity insert --table-name Users --account-name amfstorage --auth-mode login \
-                --entity PartitionKey=user-group RowKey="$ADMIN_USER_ID" Email="$ADMIN_EMAIL" Role=Admin
+              echo "Seeding admin user row"
+              az storage entity insert "${TABLE_ARGS[@]}" --only-show-errors >/dev/null \
+                --entity PartitionKey="$ADMIN_USER_ID" RowKey=user Email="$ADMIN_EMAIL" Role=Admin
+            fi
+
+            INDEXED_ID=$(az storage entity show "${TABLE_ARGS[@]}" --partition-key "$EMAIL_PARTITION" --row-key index \
+              --select UserId --query UserId -o tsv 2>/dev/null || true)
+            if [ -z "$INDEXED_ID" ]; then
+              echo "Seeding admin email index"
+              az storage entity insert "${TABLE_ARGS[@]}" --only-show-errors >/dev/null \
+                --entity PartitionKey="$EMAIL_PARTITION" RowKey=index UserId="$ADMIN_USER_ID"
+            elif [ "$INDEXED_ID" != "$ADMIN_USER_ID" ]; then
+              echo "::warning::The admin email is indexed to a different user; left as is"
+            else
+              echo "Admin email index already exists, skipping"
             fi

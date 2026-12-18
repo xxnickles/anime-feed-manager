@@ -1,5 +1,4 @@
 ﻿using AnimeFeedManager.Shared.Types;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
@@ -24,21 +23,11 @@ internal static class Registration
                 options.Cookie.MaxAge = options.ExpireTimeSpan;
                 options.SlidingExpiration = true;
                 options.Cookie.SameSite = SameSiteMode.Strict;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 
                 options.Events = new CookieAuthenticationEvents
                 {
-                    // A session must name the passkey it signed in with (passkey removal guards on it);
-                    // without one the session ends and the next protected request challenges.
-                    OnValidatePrincipal = async ctx =>
-                    {
-                        var hasCredential = ctx.Principal?.GetSessionCredential().AsResult()
-                            .MatchToValue(_ => true, _ => false) ?? false;
-                        if (hasCredential)
-                            return;
-
-                        ctx.RejectPrincipal();
-                        await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                    },
+                    OnValidatePrincipal = SessionValidation.Validate,
                     OnRedirectToLogin = ctx =>
                     {
                         // Using custom feature to determine the request type
