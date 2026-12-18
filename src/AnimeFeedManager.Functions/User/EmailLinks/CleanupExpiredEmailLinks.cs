@@ -9,13 +9,16 @@ public class CleanupExpiredEmailLinks
     private static readonly ActivitySource Source = new(Telemetry.UserEmailLinksSource);
 
     private readonly ITableClientFactory _tableClientFactory;
+    private readonly IDomainPostman _domainPostman;
     private readonly ILogger<CleanupExpiredEmailLinks> _logger;
 
     public CleanupExpiredEmailLinks(
         ITableClientFactory tableClientFactory,
+        IDomainPostman domainPostman,
         ILogger<CleanupExpiredEmailLinks> logger)
     {
         _tableClientFactory = tableClientFactory;
+        _domainPostman = domainPostman;
         _logger = logger;
     }
 
@@ -26,8 +29,8 @@ public class CleanupExpiredEmailLinks
     {
         using var processActivity = message.StartProcessActivity(functionContext);
         using var activity = Source.StartActivity(EmailLinkTelemetry.CleanupSpan);
-        await ExpiredEmailLinks.Remove(_tableClientFactory.TableStorageExpiredEmailLinksRemover(),
-                DateTimeOffset.UtcNow, token)
+        await ExpiredEmailLinks.RemoveAndReport(_tableClientFactory.TableStorageExpiredEmailLinksRemover(),
+                _domainPostman.SendMessages, DateTimeOffset.UtcNow, token)
             .MarkActivityErroredOnError()
             .AddLogOnSuccess(deleted => logger => logger.LogInformation(
                 "(Manual) Email link cleanup deleted {email_link.deleted_count} expired links", deleted))

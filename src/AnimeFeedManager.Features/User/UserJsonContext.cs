@@ -9,5 +9,9 @@ namespace AnimeFeedManager.Features.User;
 [JsonSerializable(typeof(RegistrationLinkRequested))]
 [JsonSerializable(typeof(RunEmailLinkCleanup))]
 [EventPayloadSerializerContext(typeof(UserRegistered))]
+[JsonSerializable(typeof(EmailLinkCleanupCompleted))]
+[EventPayloadSerializerContext(typeof(EmailLinkCleanupCompleted))]
+[JsonSerializable(typeof(EmailLinkCleanupFailed))]
+[EventPayloadSerializerContext(typeof(EmailLinkCleanupFailed))]
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 internal partial class UserJsonContext : JsonSerializerContext;

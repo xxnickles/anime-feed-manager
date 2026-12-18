@@ -67,7 +67,7 @@ public class FeaturedArtworkGenerationTests
     }
 
     [Fact]
-    public async Task Should_Store_Completed_Admin_Event_When_Artwork_Is_Stored()
+    public async Task Should_Send_Completed_Admin_Event_When_Artwork_Is_Stored()
     {
         var postman = new RecordingPostman();
 
@@ -76,7 +76,7 @@ public class FeaturedArtworkGenerationTests
         result.AssertSuccess();
         var stored = Assert.Single(postman.Events);
         Assert.Equal(EventType.Completed, stored.Type);
-        Assert.Equal(EventTarget.LocalStorage, stored.Target);
+        Assert.Equal(EventTarget.Both, stored.Target);
         Assert.Equal(TargetConsumer.Admin(), stored.Consumer);
         Assert.Equal(nameof(FeaturedArtworkGenerated), stored.Payload.PayloadTypeName);
     }
@@ -100,7 +100,7 @@ public class FeaturedArtworkGenerationTests
     }
 
     [Fact]
-    public async Task Should_Store_Error_Admin_Event_When_Artwork_Cannot_Be_Stored()
+    public async Task Should_Send_Error_Admin_Event_When_Artwork_Cannot_Be_Stored()
     {
         FeaturedArtworkUpdater failing = (_, _) => Task.FromResult<Result<Unit, StorageError>>(Failure());
         var postman = new RecordingPostman();
@@ -110,6 +110,7 @@ public class FeaturedArtworkGenerationTests
         result.AssertError();
         var stored = Assert.Single(postman.Events);
         Assert.Equal(EventType.Error, stored.Type);
+        Assert.Equal(EventTarget.Both, stored.Target);
         Assert.Equal(nameof(FeaturedArtworkFailed), stored.Payload.PayloadTypeName);
     }
 
