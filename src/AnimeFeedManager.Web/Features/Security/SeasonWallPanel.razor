@@ -1,0 +1,84 @@
+@using AnimeFeedManager.Features.Tv.Artwork
+@using AnimeFeedManager.Features.Tv.Artwork.Storage.Stores
+@using Azure.Storage.Blobs
+@inject ITableClientFactory TableClientFactory
+@inject BlobServiceClient BlobServiceClient
+@inject ILogger<SeasonWallPanel> Logger
+
+@* Below lg the form is glass over a full-bleed wall; from lg the wall is a side panel. *@
+<section class="relative -mx-4 flex min-h-[calc(100dvh-4rem)] md:-mx-8 lg:mx-0 lg:gap-2 lg:pb-6">
+    @if (_wall.IsEmpty)
+    {
+        <div aria-hidden="true" class="season-wall-empty absolute inset-0 lg:hidden"></div>
+    }
+    else
+    {
+        <div aria-hidden="true"
+             class="absolute inset-0 overflow-hidden bg-base-200 lg:relative lg:order-2 lg:flex-1 lg:rounded-3xl lg:border-2 lg:border-base-300 lg:season-wall-fade">
+            <div class="absolute -inset-x-[22%] -inset-y-1/4 flex -rotate-8 gap-3 lg:-inset-x-[12%] lg:-inset-y-[30%] lg:gap-4">
+                @foreach (var column in _columns)
+                {
+                    <div class="@column.Classes">
+                        <div class="@column.Drift flex flex-col gap-3 lg:gap-4">
+                            @foreach (var poster in column.Posters)
+                            {
+                                <img src="@poster" alt="" loading="lazy" decoding="async"
+                                     class="block aspect-[360/504] w-full rounded-xl object-cover lg:rounded-[14px] lg:border-2 lg:border-base-300"/>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    <div class="@FormPanelClasses">
+        <div class="w-full max-w-sm">
+            @ChildContent
+        </div>
+    </div>
+</section>
+
+@code {
+    private const int ColumnCount = 4;
+    private const int PostersPerColumn = SeasonWall.SlotCount / ColumnCount;
+
+    // Literal classes so Tailwind's scanner sees them; the 4th column only fits from lg.
+    private static readonly string[] ColumnLayout =
+        ["pt-0", "pt-[90px]", "pt-[30px]", "pt-[140px] max-lg:hidden"];
+
+    private static readonly ActivitySource Source = new(Telemetry.WebSecuritySource);
+
+    private SeasonWall _wall = SeasonWall.Empty;
+    private ImmutableArray<WallColumn> _columns = [];
+
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    private string FormPanelClasses => _wall.IsEmpty
+        ? "relative z-10 flex flex-1 items-center justify-center px-7 py-8 max-lg:bg-base-100/60 max-lg:backdrop-blur-[10px] lg:pb-16"
+        : "relative z-10 flex flex-1 items-center justify-center px-7 py-8 max-lg:bg-base-100/60 max-lg:backdrop-blur-[10px] lg:w-[460px] lg:flex-none lg:px-10";
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var activity = Source.StartActivity(SecurityTelemetry.SeasonWallSpan);
+        await TableClientFactory.TableStorageFeaturedArtworkGetter
+            .GetSeasonWall(BlobServiceClient.Uri, CancellationToken.None)
+            .MarkActivityErroredOnError()
+            .FlushLogs(Logger)
+            .Match(
+                wall => _wall = wall,
+                _ => _wall = SeasonWall.Empty);
+
+        _columns = [..Enumerable.Range(0, ColumnCount).Select(Column)];
+    }
+
+    private WallColumn Column(int index)
+    {
+        var posters = _wall.Slots.Skip(index * PostersPerColumn).Take(PostersPerColumn).ToArray();
+        return new WallColumn(
+            $"min-w-0 flex-1 {ColumnLayout[index]}",
+            index % 2 == 0 ? "season-wall-up" : "season-wall-down",
+            [..posters, ..posters]);
+    }
+
+    private sealed record WallColumn(string Classes, string Drift, ImmutableArray<Uri> Posters);
+}

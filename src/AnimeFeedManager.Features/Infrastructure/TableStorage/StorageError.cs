@@ -9,6 +9,9 @@ public closed record StorageError(string Message) : DomainError(Message)
     /// <summary>A 412 on an ETag-guarded write: the entity changed after it was read.</summary>
     public sealed record Conflict(Type Entity) : StorageError($"The entity of type {Entity.Name} changed since it was read");
 
+    /// <summary>A 409 on an insert: an entity with the same keys already exists.</summary>
+    public sealed record AlreadyExists(Type Entity) : StorageError($"An entity of type {Entity.Name} with the same keys already exists");
+
     public sealed record RequestFailed(string Operation, Exception Exception) : StorageError(Exception.Message)
     {
         public override Action<ILogger> LogAction() => logger =>

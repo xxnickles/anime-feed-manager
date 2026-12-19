@@ -1,0 +1,40 @@
+@implements AnimeFeedManager.Web.BlazorComponents.IRenderableComponent<AdminGrantedEmailModel>
+@using AnimeFeedManager.Web.BlazorComponents.Email.Shared
+@using static AnimeFeedManager.Web.BlazorComponents.Email.Shared.EmailPalette
+@if (ViewModel is not null)
+{
+    <EmailDocument Title="You're now an admin" Preheader="Your Anime Feed Manager account was made an admin. Sign in again to see the admin tools.">
+        <EmailMasthead Heading="🛡️ Admin access" Subheading="Granted to your account"/>
+
+        <tr>
+            <td style="padding:0 0 20px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="afm-card" style="background-color:@Dark.Card; border-radius:@Radius;">
+                    <tr>
+                        <td style="padding:18px 16px 16px;">
+                            <p class="afm-text" style="margin:0; font-family:@Marker; font-size:17px; font-weight:700; color:@Dark.Text;">
+                                Hi,
+                            </p>
+                            <p class="afm-muted" style="margin:6px 0 16px; font-size:14px; line-height:1.5; color:@Dark.Muted;">
+                                Your Anime Feed Manager account is now an admin. You'll be asked to sign in again; after that, the admin tools show up in the menu.
+                            </p>
+                            <EmailButton Href="@ViewModel.AdminLink" Text="Open the admin page"/>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <EmailFooter Reason="You got this email because an admin gave your account admin access."/>
+    </EmailDocument>
+}
+
+@code {
+    [Parameter] public AdminGrantedEmailModel? ViewModel { get; set; }
+
+    public static RenderFragment AsRenderFragment(AdminGrantedEmailModel viewModel) => builder =>
+    {
+        builder.OpenComponent<AdminGrantedEmail>(0);
+        builder.AddAttribute(1, nameof(ViewModel), viewModel);
+        builder.CloseComponent();
+    };
+}

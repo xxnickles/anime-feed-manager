@@ -1,4 +1,5 @@
 using AnimeFeedManager.Features.Seasons.Events;
+using AnimeFeedManager.Features.Tv.Artwork.Events;
 
 namespace AnimeFeedManager.Features.Seasons.UpdateProcess;
 
@@ -10,14 +11,15 @@ public static class EventSending
         SeriesSeason seriesSeason,
         CancellationToken cancellationToken) =>
         result
-            .Map(d => d.Plan switch
+            .Map(d => (d.Plan, Result: d.Plan switch
             {
                 NoUpdateRequired => new SeasonUpdateResult(seriesSeason, SeasonUpdateStatus.NoChanges),
                 NewSeason => new SeasonUpdateResult(seriesSeason, SeasonUpdateStatus.New),
                 ExistentSeason or ReplaceLatestSeason => new SeasonUpdateResult(seriesSeason, SeasonUpdateStatus.Updated)
-            })
-            .Bind(r => domainPostman(GetOnCompletedEvents(r), cancellationToken)
-                .Map(_ => r))
+            }))
+            .Bind(d => domainPostman([..GetOnCompletedEvents(d.Result), ..GetFollowUpMessages(d.Plan, seriesSeason)],
+                    cancellationToken)
+                .Map(_ => d.Result))
             .SendOnError(domainPostman, [GetOnErrorEvent(seriesSeason)], cancellationToken);
 
 
@@ -26,6 +28,10 @@ public static class EventSending
         data.SeasonUpdateStatus is SeasonUpdateStatus.New
             ? [CreateStoredEvent(data, EventType.Completed), CreateNewSeasonEvent(data.Season)]
             : [CreateStoredEvent(data, EventType.Completed)];
+
+    // A newly featured season refreshes the auth-page artwork.
+    private static DomainMessage[] GetFollowUpMessages(SeasonPlan plan, SeriesSeason season) =>
+        plan is ReplaceLatestSeason ? [new FeaturedArtworkRequested(season)] : [];
 
     private static SystemEvent GetOnErrorEvent(SeriesSeason data) =>
         CreateStoredEvent(new SeasonUpdateResult(data, SeasonUpdateStatus.Error), EventType.Error);

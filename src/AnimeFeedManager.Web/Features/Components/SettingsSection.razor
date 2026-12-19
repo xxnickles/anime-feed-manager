@@ -1,0 +1,16 @@
+<section class="flex flex-wrap gap-x-6 gap-y-3 py-6">
+    <div class="flex flex-[1_1_15rem] flex-col gap-1">
+        <h2 class="text-lg font-bold @(Danger ? "text-error" : null)">@Title</h2>
+        <p class="text-sm text-base-content/70">@Description</p>
+    </div>
+    <div class="min-w-0 flex-[999_1_35rem]">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+    [Parameter] public bool Danger { get; set; }
+}

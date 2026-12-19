@@ -4,6 +4,7 @@ using AnimeFeedManager.Features.Seasons.Events;
 using AnimeFeedManager.Features.Seasons.Storage;
 using AnimeFeedManager.Features.Seasons.UpdateProcess;
 using AnimeFeedManager.Features.SystemEvents;
+using AnimeFeedManager.Features.Tv.Artwork.Events;
 
 namespace AnimeFeedManager.Features.Tests.Seasons.UpdateProcess;
 
@@ -75,6 +76,37 @@ public class EventSendingTests
         Assert.Equal(EventTarget.LocalStorage, stored.Target);
     }
 
+    [Fact]
+    public async Task Should_Request_Featured_Artwork_When_A_New_Season_Is_Featured()
+    {
+        var postman = new TestDomainPostman();
+
+        var result = await Send(new ReplaceLatestSeason(new SeasonStorage()), postman);
+
+        result.AssertSuccess();
+        var request = Assert.Single(postman.Messages.OfType<FeaturedArtworkRequested>());
+        Assert.Equal(TestSeason, request.Season);
+    }
+
+    public static TheoryData<SeasonPlan> NonFeaturingOutcomes => new()
+    {
+        new NewSeason(new SeasonStorage()),
+        new ExistentSeason(new SeasonStorage()),
+        new NoUpdateRequired()
+    };
+
+    [Theory]
+    [MemberData(nameof(NonFeaturingOutcomes))]
+    public async Task Should_Not_Request_Featured_Artwork_When_Featured_Season_Is_Unchanged(SeasonPlan plan)
+    {
+        var postman = new TestDomainPostman();
+
+        var result = await Send(plan, postman);
+
+        result.AssertSuccess();
+        Assert.Empty(postman.Messages.OfType<FeaturedArtworkRequested>());
+    }
+
     #region Test Helpers
 
     private static Task<Result<SeasonUpdateResult, SeasonUpdateError>> Send(SeasonPlan plan, TestDomainPostman postman) =>
@@ -87,6 +119,8 @@ public class EventSendingTests
         private bool _firstCallDone;
 
         public bool FailOnFirstSend { get; init; }
+
+        public IEnumerable<DomainMessage> Messages => _sent;
 
         public IEnumerable<SystemEvent> Events => _sent.OfType<SystemEvent>();
 

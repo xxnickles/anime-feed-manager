@@ -34,8 +34,14 @@ public static class Telemetry
     /// <summary>Feed manager admin queries (season feed list).</summary>
     public const string TvFeedManagerQueriesSource = "AnimeFeedManager.Tv.FeedManager.Queries";
 
-    /// <summary>Passkey recovery: link email, expired link cleanup.</summary>
-    public const string UserRecoverySource = "AnimeFeedManager.User.Recovery";
+    /// <summary>Featured-season artwork snapshot for the auth pages.</summary>
+    public const string TvArtworkSource = "AnimeFeedManager.Tv.Artwork";
+
+    /// <summary>Emailed links: recovery and registration link emails, expired link cleanup.</summary>
+    public const string UserEmailLinksSource = "AnimeFeedManager.User.EmailLinks";
+
+    /// <summary>Deleted account purge and admin grant emails.</summary>
+    public const string UserAccountsSource = "AnimeFeedManager.User.Accounts";
 
     /// <summary>System event update/dispatch orchestration.</summary>
     public const string SystemEventsUpdateSource = "AnimeFeedManager.SystemEvents.Update";

@@ -1,93 +1,88 @@
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
-using Passwordless;
-using Passwordless.Models;
+using AnimeFeedManager.Features.User.Passkeys;
+using AnimeFeedManager.Features.User.Passkeys.Storage.Stores;
 
 namespace AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 
 public static class UserRegistration
 {
-    public static Task<Result<UserRegistrationResult, RegistrationError>> TryToRegister(
-        string displayName,
-        string email,
-        IPasswordlessClient passwordlessClient,
-        UserUpdater updater,
+    /// <summary>
+    /// Claims the email, stores the verified passkey, then writes the user row that makes the account reachable.
+    /// An existing email always fails, so a passkey-less account is reachable only through recovery.
+    /// </summary>
+    public static Task<Result<ValidStoredUser, RegistrationError>> Complete(
+        NewRegistration registration,
+        StoredPasskey passkey,
+        UserEmailIndexAdder indexAdder,
+        UserEmailIndexReplacer indexReplacer,
         ExistentUserGetterByEmail userGetter,
+        PasskeyAdder passkeyAdder,
+        UserUpdater updater,
         DomainCollectionSender domainPostman,
-        CancellationToken cancellationToken
-    )
-    {
-        return VerifyData(userGetter, displayName, email, cancellationToken)
-            .CreateUser(passwordlessClient, updater, cancellationToken)
+        CancellationToken cancellationToken) =>
+        ClaimEmail(registration, indexAdder, indexReplacer, userGetter, cancellationToken)
+            .WithOperationName(nameof(Complete))
+            .WithLogProperty(Telemetry.UserIdTag, registration.UserId.ToString())
+            .AddPasskey(passkey, passkeyAdder, cancellationToken)
+            .SaveUser(updater, cancellationToken)
             .SendEvents(domainPostman, cancellationToken);
+
+    extension(Task<Result<NewRegistration, RegistrationError>> process)
+    {
+        private Task<Result<NewRegistration, RegistrationError>> AddPasskey(StoredPasskey passkey,
+            PasskeyAdder passkeyAdder, CancellationToken cancellationToken) =>
+            process.Bind(registration => passkeyAdder(registration.UserId, passkey, cancellationToken)
+                .MapError(AsRegistrationError)
+                .Map(_ => registration));
+
+        private Task<Result<ValidStoredUser, RegistrationError>> SaveUser(UserUpdater updater,
+            CancellationToken cancellationToken) =>
+            process.Bind(registration =>
+            {
+                var role = UserRole.User();
+                return updater(registration.Email, registration.UserId, role, cancellationToken)
+                    .Map(_ => new ValidStoredUser(registration.Email, registration.UserId, role));
+            });
     }
 
-
-    private static Task<Result<RegistrationProcessData, RegistrationError>> VerifyData(
+    private static Task<Result<NewRegistration, RegistrationError>> ClaimEmail(
+        NewRegistration registration,
+        UserEmailIndexAdder indexAdder,
+        UserEmailIndexReplacer indexReplacer,
         ExistentUserGetterByEmail userGetter,
-        string displayName,
-        string email,
-        CancellationToken cancellationToken)
-    {
-        return (email, displayName).AsUserRegistration()
+        CancellationToken cancellationToken) =>
+        indexAdder(registration.Email, registration.UserId, cancellationToken)
+            .Map(_ => registration)
             .MapError(error => (RegistrationError)error)
-            .Bind(userData => userGetter(userData.Email, cancellationToken)
-                    .Map(user => new RegistrationProcessData(userData, user,
-                        new RegisterOptions(userData.UserId, userData.Email)
-                        {
-                            DisplayName = userData.DisplayName,
-                            Aliases = [userData.Email]
-                        })));
-    }
+            .BindOnErrorWhen(
+                _ => TakeOverStaleClaim(registration, indexReplacer, userGetter, cancellationToken),
+                error => error.Value is StorageError.AlreadyExists);
 
-    public static Task<Result<UserRegistrationResult, RegistrationError>> CreateUser(
-        this Task<Result<RegistrationProcessData, RegistrationError>> data,
-        IPasswordlessClient passwordlessClient,
-        UserUpdater updater,
-        CancellationToken cancellationToken)
-    {
-        return data
-            .WithOperationName(nameof(CreateUser))
-            .Bind(d => TryToCreate(d, passwordlessClient, updater, cancellationToken)
-            .Map(token => new UserRegistrationResult(d.Registration.Email, d.Registration.UserId, token)));
-    }
+    // The claim is stale when its user row is missing: an earlier registration stopped part-way.
+    private static Task<Result<NewRegistration, RegistrationError>> TakeOverStaleClaim(
+        NewRegistration registration,
+        UserEmailIndexReplacer indexReplacer,
+        ExistentUserGetterByEmail userGetter,
+        CancellationToken cancellationToken) =>
+        EnsureNotRegistered(registration, userGetter, cancellationToken)
+            .Bind(_ => indexReplacer(registration.Email, registration.UserId, cancellationToken)
+                .Map(_ => registration));
 
-    // Try to register in passwordless; then store the new user
-    private static Task<Result<RegisterTokenResponse, RegistrationError>> TryToCreate(
-        RegistrationProcessData data,
-        IPasswordlessClient passwordlessClient,
-        UserUpdater updater,
-        CancellationToken cancellationToken)
-    {
-        return data.StorageStoredUser switch
+    private static Task<Result<NewRegistration, RegistrationError>> EnsureNotRegistered(
+        NewRegistration registration,
+        ExistentUserGetterByEmail userGetter,
+        CancellationToken cancellationToken) =>
+        userGetter(registration.Email, cancellationToken)
+            .MapError(error => (RegistrationError)error)
+            .Bind(user => NotRegistered(user, registration));
+
+    private static Result<NewRegistration, AuthError> NotRegistered(StoredUser user, NewRegistration registration) =>
+        user switch
         {
-            ValidStoredUser user => Task
-                .FromResult<Result<RegisterTokenResponse, RegistrationError>>(
-                    (RegistrationError)new AuthError.UserAlreadyExists(user.Email)),
-            NotAStoredUser => RegisterInPasswordless(passwordlessClient, data.Options, cancellationToken)
-                .MapError(error => (RegistrationError)error)
-                .Bind(token =>
-                        updater(data.Registration.Email, data.Registration.UserId, UserRole.User(), cancellationToken)
-                            .Map(_ => token))
+            ValidStoredUser existing => new AuthError.UserAlreadyExists(existing.Email),
+            NotAStoredUser => registration
         };
-    }
 
-    private static async Task<Result<RegisterTokenResponse, AuthError>> RegisterInPasswordless(
-        IPasswordlessClient passwordlessClient,
-        RegisterOptions options,
-        CancellationToken token)
-    {
-        try
-        {
-            var result = await passwordlessClient.CreateRegisterTokenAsync(options, token);
-            return result;
-        }
-        catch (PasswordlessApiException e)
-        {
-            return new AuthError.PasswordlessFailure(e);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            return new AuthError.RequestFailed(e);
-        }
-    }
+    private static RegistrationError AsRegistrationError(StorageError error) =>
+        error is StorageError.AlreadyExists ? (AuthError)new AuthError.PasskeyAlreadyRegistered() : error;
 }

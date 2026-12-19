@@ -1,0 +1,21 @@
+<div class="flex flex-col gap-5">
+    <h1 class="text-3xl font-bold leading-tight">This link can't be used</h1>
+
+    <div class="alert alert-warning" role="alert">
+        <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none"
+             viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L3.732 16c-.77.833.192 2.5 1.732 2.5z"/>
+        </svg>
+        <span>@Message</span>
+    </div>
+
+    <a class="btn btn-primary h-[50px] w-full text-[15px]" href="@RequestHref">Request a new link</a>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment Message { get; set; } = null!;
+
+    /// <summary>Page that issues a new link of the same kind.</summary>
+    [Parameter, EditorRequired] public string RequestHref { get; set; } = null!;
+}

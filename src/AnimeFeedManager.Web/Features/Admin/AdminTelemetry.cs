@@ -7,8 +7,13 @@ internal static class AdminTelemetry
     public const string TriggerFeedNotificationsSpan = "Admin.TriggerFeedNotifications";
     public const string TriggerAutomatedBindingSpan = "Admin.TriggerAutomatedBinding";
     public const string TriggerFeedSettlementSpan = "Admin.TriggerFeedSettlement";
-    public const string TriggerRecoveryLinkCleanupSpan = "Admin.TriggerRecoveryLinkCleanup";
+    public const string TriggerEmailLinkCleanupSpan = "Admin.TriggerEmailLinkCleanup";
+    public const string FindAccountSpan = "Admin.FindAccount";
+    public const string ChangeAccountRoleSpan = "Admin.ChangeAccountRole";
+    public const string RemoveAccountSpan = "Admin.RemoveAccount";
     public const string SetFeaturedSeasonSpan = "Admin.SetFeaturedSeason";
+    public const string RegenerateFeaturedArtworkSpan = "Admin.RegenerateFeaturedArtwork";
+    public const string RegenerateSeasonCardArtworkSpan = "Admin.RegenerateSeasonCardArtwork";
     public const string LibraryScrapSummarySpan = "Admin.LibraryScrapSummary";
     public const string NotificationSummarySpan = "Admin.NotificationSummary";
     public const string LastScrapeStatSpan = "Admin.LastScrapeStat";

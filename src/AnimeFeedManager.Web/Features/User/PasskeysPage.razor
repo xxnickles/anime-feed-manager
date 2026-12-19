@@ -2,40 +2,53 @@
 @using AnimeFeedManager.Features.User.Passkeys
 @using AnimeFeedManager.Web.Features.Security
 @using Microsoft.AspNetCore.Authorization
-@using Passwordless
-@inject IPasswordlessClient PasswordlessClient
+@using AnimeFeedManager.Features.User.Passkeys.Storage.Stores
+@inject ITableClientFactory TableClientFactory
 @inject IHttpContextAccessor HttpContextAccessor
 @inject ILogger<PasskeysPage> Logger
 
 @attribute [Authorize]
 
-<AppPageTitle Title="@PageTitle("Passkeys")"/>
+<AppPageTitle Title="@PageTitle("Account")"/>
 
-<section class="px-2 md:px-10 pt-6 max-w-3xl">
-    <h1 class="text-2xl font-bold">Passkeys</h1>
-    <p class="mt-1 mb-4 text-sm text-base-content/70">
-        The passkeys that can sign in to your account. The one this session signed in with can't be removed.
-    </p>
+<section class="px-2 md:px-10 pt-6">
+    <header class="flex flex-col gap-1 border-b-2 border-base-content/10 pb-5">
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-primary">Account &amp; security</h1>
+        <p class="text-sm text-base-content/70">How you sign in, and your account itself.</p>
+    </header>
 
-    @if (_loaded is { } loaded)
-    {
-        <PasskeyList Passkeys="@loaded.Passkeys" CurrentCredential="@loaded.Session.Credential"/>
-    }
-    else
-    {
-        <WarnBanner Title="Passkeys" Description="We couldn't load your passkeys. Please try again later."/>
-    }
+    <div class="flex flex-col divide-y-2 divide-base-content/10">
+        <SettingsSection Title="Passkeys"
+                         Description="The passkeys that can sign in to your account. Rename them to tell them apart; the one this session used can't be removed.">
+            @if (_loaded is { } loaded)
+            {
+                <PasskeyList Passkeys="@loaded.Passkeys" CurrentCredential="@loaded.Session.Credential"/>
+            }
+            else
+            {
+                <WarnBanner Title="Passkeys" Description="We couldn't load your passkeys. Please try again later."/>
+            }
+        </SettingsSection>
+
+        @if (_canDeleteAccount)
+        {
+            <AccountDeletionSection/>
+        }
+    </div>
 </section>
 
 @code {
-    private (PasskeySession Session, ImmutableArray<Passkey> Passkeys)? _loaded;
+    private (PasskeySession Session, ImmutableArray<StoredPasskey> Passkeys)? _loaded;
+    private bool _canDeleteAccount;
 
     protected override async Task OnInitializedAsync()
     {
         if (HttpContextAccessor.HttpContext is not { } context) return;
 
+        _canDeleteAccount = context.GetCurrentUser() is RegularUser;
+
         await context.GetPasskeySession()
-            .Bind(session => UserPasskeys.List(session.UserId, PasswordlessClient, CancellationToken.None)
+            .Bind(session => UserPasskeys.List(session.UserId, TableClientFactory.TableStorageUserPasskeysGetter(), CancellationToken.None)
                 .Map(passkeys => (Session: session, Passkeys: passkeys)))
             .FlushLogs(Logger)
             .Match(loaded => { _loaded = loaded; }, _ => { _loaded = null; });

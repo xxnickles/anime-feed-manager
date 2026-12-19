@@ -18,25 +18,45 @@ public static class ExistentUser
     {
         public ExistentUserGetterByEmail TableStorageExistentUserGetterByEmail() =>
             (email, cancellationToken) =>
-                clientFactory.GetClient<UserStorage>()
+            {
+                var partition = UserKeys.EmailPartition(email);
+                return clientFactory.GetClient<UserEmailIndexStorage>()
                     .WithOperationName(nameof(TableStorageExistentUserGetterByEmail))
                     .Bind(client =>
-                        client.ExecuteQuery<UserStorage>(
-                            storage => storage.PartitionKey == Constants.UserPartitionKey && storage.Email == email,
+                        client.ExecuteQuery<UserEmailIndexStorage>(
+                            index => index.PartitionKey == partition && index.RowKey == UserKeys.EmailIndexRow,
                             cancellationToken))
-                    .Bind(ParseAsUser);
+                    .Bind(indexes => indexes.IsEmpty
+                        ? Task.FromResult(Result<StoredUser, StorageError>.Success(new NotAStoredUser()))
+                        : ByIndexedId(clientFactory, indexes[0], cancellationToken));
+            };
 
         public ExistentUserGetterById TableStorageExistentUserGetterById() =>
-            (id, cancellationToken) =>
-                clientFactory.GetClient<UserStorage>()
-                    .WithOperationName(nameof(TableStorageExistentUserGetterById))
-                    .WithLogProperty(Telemetry.UserIdTag, id)
-                    .Bind(client =>
-                        client.ExecuteQuery<UserStorage>(
-                            storage => storage.PartitionKey == Constants.UserPartitionKey && storage.RowKey == id,
-                            cancellationToken))
-                    .Bind(ParseAsUser);
+            (id, cancellationToken) => GetById(clientFactory, id, cancellationToken);
     }
+
+    private static Task<Result<StoredUser, StorageError>> GetById(ITableClientFactory clientFactory, NoEmptyString id,
+        CancellationToken cancellationToken)
+    {
+        string partition = id;
+        return clientFactory.GetClient<UserStorage>()
+            .WithOperationName(nameof(GetById))
+            .WithLogProperty(Telemetry.UserIdTag, partition)
+            .Bind(client =>
+                client.ExecuteQuery<UserStorage>(
+                    storage => storage.PartitionKey == partition && storage.RowKey == UserKeys.UserRow,
+                    cancellationToken))
+            .Bind(ParseAsUser);
+    }
+
+    // An index whose user row is missing reads as no user.
+    private static Task<Result<StoredUser, StorageError>> ByIndexedId(ITableClientFactory clientFactory,
+        UserEmailIndexStorage index, CancellationToken cancellationToken) =>
+        index.UserId.ParseAsNonEmpty()
+            .AsResult()
+            .MapError(StorageError (fields) =>
+                new StorageError.InvalidRecord(typeof(UserEmailIndexStorage), fields.Errors))
+            .Bind(userId => GetById(clientFactory, userId, cancellationToken));
 
     private static Result<StoredUser, StorageError> ParseAsUser(ImmutableArray<UserStorage> storage)
     {
@@ -48,7 +68,7 @@ public static class ExistentUser
         var matchingStorage = storage[0];
 
         return matchingStorage.Email.ParseAsEmail()
-            .And((matchingStorage.RowKey ?? string.Empty).ParseAsNonEmpty())
+            .And((matchingStorage.PartitionKey ?? string.Empty).ParseAsNonEmpty())
             .Map(StoredUser (data) => new ValidStoredUser(data.Item1, data.Item2, UserRole.FromString(matchingStorage.Role)))
             .AsResult()
             .MapError(StorageError (fields) => new StorageError.InvalidRecord(typeof(UserStorage), fields.Errors));

@@ -3,8 +3,8 @@
 namespace AnimeFeedManager.Web.Htmx;
 
 /// <summary>
-/// Captures a redirect response and sets the "HX-Location" header for an HTMX request.
-/// HX-Location tells HTMX to do an AJAX navigation (SPA-like) instead of a full page reload.
+/// Turns a 302/303 on an htmx request into a 200 carrying HX-Redirect, so htmx does a full page load of the target.
+/// Not HX-Location: htmx follows it from &lt;body&gt; without HX-Boosted, so the target renders as a shell-less Partial.
 /// </summary>
 public sealed class HtmxRedirectResponseMiddleware
 {
@@ -24,7 +24,7 @@ public sealed class HtmxRedirectResponseMiddleware
                 requestType is not (HxBoosted or Partial)) return Task.CompletedTask;
 
             var location = context.Response.Headers["Location"].ToString();
-            context.Response.HxLocation(location);
+            context.Response.HxRedirect(location);
             context.Response.StatusCode = 200;
             return Task.CompletedTask;
         });

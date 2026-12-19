@@ -10,14 +10,6 @@ param appInsightsConnectionString string
 @description('SignalR Service name')
 param signalRName string
 
-@description('Passwordless public API key')
-#disable-next-line secure-secrets-in-params // Public key: rendered into every page
-param passwordlessApiKey string
-
-@secure()
-@description('Passwordless API secret')
-param passwordlessApiSecret string
-
 @description('Custom hostname to bind with a managed certificate; empty skips the binding')
 param customHostName string = ''
 
@@ -90,14 +82,6 @@ resource webApp 'Microsoft.Web/sites@2025-03-01' = {
         {
           name: 'ConnectionStrings__TablesConnection'
           value: 'https://${storageAccountName}.table.${environment().suffixes.storage}'
-        }
-        {
-          name: 'Passwordless__ApiKey'
-          value: passwordlessApiKey
-        }
-        {
-          name: 'Passwordless__ApiSecret'
-          value: passwordlessApiSecret
         }
         {
           name: 'ConnectionStrings__signalr'

@@ -1,51 +1,40 @@
-@if (Model.Token is not null)
+@using AnimeFeedManager.Features.User.Authentication.RegistrationProcess
+
+@if (Sent)
 {
-    <div id="registration-form"
-         class="card-body"
-         data-passkey-token="@Model.Token"
-         _="@Script">
-
-        <div data-passkey-loading class="flex flex-col items-center gap-4">
-            <span class="loading loading-spinner loading-lg text-primary"></span>
-            <p class="text-center">Setting up your passkey...</p>
-        </div>
-
-        <div data-passkey-success hidden class="flex flex-col items-center gap-4">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-success h-16 w-16" fill="none" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    <div id="registration-form" class="flex flex-col gap-5">
+        <div class="flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-content" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-7">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.24a2.25 2.25 0 0 1-1.07 1.92l-7.5 4.62a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.92v-.24"/>
             </svg>
-            <p class="text-center text-lg font-semibold">Account created successfully!</p>
-            <a class="btn btn-primary" href="/login">Login now</a>
         </div>
-
-        <div data-passkey-error hidden class="flex flex-col items-center gap-4">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-error h-16 w-16" fill="none" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p data-passkey-error-message class="text-center text-error"></p>
-            <a class="btn btn-outline" href="/register">Try again</a>
-        </div>
+        <AuthHeading Title="Check your inbox">
+            If that address doesn't have an account yet, we've sent a link to create one.
+            It's valid for @((int)RegistrationLink.LinkLifetime.TotalMinutes) minutes and works once.
+        </AuthHeading>
+        <div class="h-0.5 rounded-sm bg-base-300"></div>
+        <p class="text-sm leading-relaxed text-base-content/70">
+            Already registered? <a class="link link-primary font-semibold" href="/recover">Recover access</a>.
+            Nothing arrived? Check your spam folder, or <a class="link link-primary font-semibold" href="/register">request another link</a>.
+        </p>
     </div>
 }
 else
 {
     <EditForm id="registration-form"
               Model="Model"
-              hx-post="/create-token"
+              hx-post="/register"
               hx-swap="outerHTML"
               hx-indicator="#registration-loader"
-              class="card-body">
+              class="flex flex-col gap-5">
 
-        <div>
-            <h1 class="text-xl font-semibold">Create your account</h1>
-            <p class="mt-1 text-sm text-base-content/70">We'll email you a one-time link to set up a passkey.</p>
-        </div>
+        <AuthHeading Kicker="New season, new start" Title="Create your account">Your email is all we keep. We'll send you a link to create your passkey.</AuthHeading>
 
-        <fieldset class="form-control mt-4">
+        <fieldset class="form-control">
             <label class="label" for="email-input">
                 <span class="label-text font-semibold">Email</span>
             </label>
-            @* Each hint must stay a sibling after its validator input for daisyUI's ~ selector. *@
+            @* The hint must stay a sibling after its validator input for daisyUI's ~ selector. *@
             <InputText
                 id="email-input"
                 name="@nameof(Model.Email)"
@@ -58,27 +47,11 @@ else
             <p class="validator-hint hidden">Enter a valid email address</p>
         </fieldset>
 
-        <fieldset class="form-control mt-4">
-            <label class="label" for="display-name-input">
-                <span class="label-text font-semibold">Display name</span>
-            </label>
-            <InputText
-                id="display-name-input"
-                name="@nameof(Model.DisplayName)"
-                @bind-Value="Model.DisplayName"
-                required
-                minlength="2"
-                placeholder="How we'll greet you"
-                class="@($"input input-bordered validator w-full {(HasError ? "input-error" : "")}")"
-                _="on invalid halt the event's default"/>
-            <p class="validator-hint hidden">Use at least 2 characters</p>
-        </fieldset>
-
-        <fieldset class="form-control mt-6">
-            <button type="submit" class="btn btn-primary">
-                Register
+        <fieldset class="flex flex-col gap-2">
+            <button type="submit" class="btn btn-primary h-[50px] w-full text-[15px]">
+                Send sign-up link
             </button>
-            <span id="registration-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
+            <span id="registration-loader" class="loading loading-spinner loading-sm htmx-indicator mx-auto"></span>
         </fieldset>
 
         @if (Error is not null)
@@ -86,28 +59,30 @@ else
             <FormAlert Message="Error" />
         }
 
-        <p class="mt-2 text-sm text-base-content/70">Already have an account? <a class="link link-primary font-semibold" href="/login">Login</a></p>
+        <div class="h-0.5 rounded-sm bg-base-300"></div>
+        <p class="text-sm text-base-content/70">Already have an account? <a class="link link-primary font-semibold" href="/login">Sign in</a></p>
     </EditForm>
 }
 
 @code {
     [Parameter] public RegisterViewModel Model { get; set; } = new();
     [Parameter] public RenderFragment? Error { get; set; }
+    [Parameter] public bool Sent { get; set; }
 
     private bool HasError => Error is not null;
 
-
-    public static RenderFragment AsRenderFragment(RegisterViewModel model, RenderFragment? error = null) => builder =>
-    {
-        builder.OpenComponent<RegistrationForm>(0);
-        builder.AddAttribute(1, nameof(Model), model);
-        builder.AddAttribute(2, nameof(Error), error);
-        builder.CloseComponent();
-    };
+    private static RenderFragment AsRenderFragment(RegisterViewModel model, RenderFragment? error, bool sent) =>
+        builder =>
+        {
+            builder.OpenComponent<RegistrationForm>(0);
+            builder.AddAttribute(1, nameof(Model), model);
+            builder.AddAttribute(2, nameof(Error), error);
+            builder.AddAttribute(3, nameof(Sent), sent);
+            builder.CloseComponent();
+        };
 
     public static RenderFragment ErrorFragment(RegisterViewModel model, RenderFragment error) =>
-        AsRenderFragment(model, error);
+        AsRenderFragment(model, error, false);
 
-    public static RenderFragment SuccessFragment(RegisterViewModel model) =>
-        AsRenderFragment(model);
+    public static RenderFragment SentFragment() => AsRenderFragment(new RegisterViewModel(), null, true);
 }

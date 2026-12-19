@@ -2,15 +2,18 @@
 
 @if (Sent)
 {
-    <div id="recover-request-form" class="card-body">
-        <div>
-            <h1 class="text-xl font-semibold">Check your inbox</h1>
-            <p class="mt-1 text-sm text-base-content/70">
-                If an account exists for that address, we've sent a link to add a new passkey.
-                It's valid for @((int)PasskeyRecovery.LinkLifetime.TotalMinutes) minutes and works once.
-            </p>
+    <div id="recover-request-form" class="flex flex-col gap-5">
+        <div class="flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-content" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-7">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.24a2.25 2.25 0 0 1-1.07 1.92l-7.5 4.62a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.92v-.24"/>
+            </svg>
         </div>
-        <p class="mt-4 text-sm text-base-content/70">
+        <AuthHeading Title="Check your inbox">
+            If an account exists for that address, we've sent a link to add a new passkey.
+            It's valid for @((int)PasskeyRecovery.LinkLifetime.TotalMinutes) minutes and works once.
+        </AuthHeading>
+        <div class="h-0.5 rounded-sm bg-base-300"></div>
+        <p class="text-sm leading-relaxed text-base-content/70">
             Nothing arrived? Check your spam folder, or <a class="link link-primary font-semibold" href="/recover">request another link</a>.
         </p>
     </div>
@@ -22,14 +25,11 @@ else
               hx-post="/recover"
               hx-swap="outerHTML"
               hx-indicator="#recover-request-loader"
-              class="card-body">
+              class="flex flex-col gap-5">
 
-        <div>
-            <h1 class="text-xl font-semibold">Recover access</h1>
-            <p class="mt-1 text-sm text-base-content/70">Enter the email you registered with and we'll send you a link to add a new passkey.</p>
-        </div>
+        <AuthHeading Kicker="Find your way back" Title="Recover access">Enter the email you registered with and we'll send you a link to add a new passkey.</AuthHeading>
 
-        <fieldset class="form-control mt-4">
+        <fieldset class="form-control">
             <label class="label" for="recover-email-input">
                 <span class="label-text font-semibold">Email</span>
             </label>
@@ -46,11 +46,11 @@ else
             <p class="validator-hint hidden">Enter a valid email address</p>
         </fieldset>
 
-        <fieldset class="form-control mt-6">
-            <button type="submit" class="btn btn-primary">
+        <fieldset class="flex flex-col gap-2">
+            <button type="submit" class="btn btn-primary h-[50px] w-full text-[15px]">
                 Send recovery link
             </button>
-            <span id="recover-request-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
+            <span id="recover-request-loader" class="loading loading-spinner loading-sm htmx-indicator mx-auto"></span>
         </fieldset>
 
         @if (Error is not null)
@@ -58,7 +58,8 @@ else
             <FormAlert Message="Error" />
         }
 
-        <p class="mt-2 text-sm text-base-content/70">Remembered it? <NavLink class="link link-primary font-semibold" href="/login">Sign in</NavLink></p>
+        <div class="h-0.5 rounded-sm bg-base-300"></div>
+        <p class="text-sm text-base-content/70">Remembered it? <NavLink class="link link-primary font-semibold" href="/login">Sign in</NavLink></p>
     </EditForm>
 }
 

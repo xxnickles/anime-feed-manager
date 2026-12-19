@@ -1,0 +1,24 @@
+<SettingsSection Title="Danger zone" Description="Actions here can't be undone." Danger>
+    <div class="flex flex-wrap items-center justify-between gap-4 rounded-box border-2 border-error/45 bg-error/5 p-4">
+        <div class="flex flex-[1_1_20rem] flex-col gap-1">
+            <h3 class="font-bold">Delete account</h3>
+            <p class="text-sm text-base-content/70">
+                Removes your subscriptions, interested series and notifications. We'll email you a reminder to remove
+                the passkeys you saved for this site.
+            </p>
+        </div>
+        @* A success full-reloads home signed out; a failure only carries a toast. *@
+        <form class="flex items-center gap-3"
+              hx-post="@DeleteRoute"
+              hx-swap="none"
+              hx-indicator="#account-delete-loader"
+              hx-confirm="Delete your account and all its data? This can't be undone.">
+            <span id="account-delete-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+            <button type="submit" class="btn btn-error btn-outline">Delete my account</button>
+        </form>
+    </div>
+</SettingsSection>
+
+@code {
+    public const string DeleteRoute = "/user-account/delete";
+}

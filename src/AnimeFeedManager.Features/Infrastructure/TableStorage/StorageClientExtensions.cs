@@ -37,6 +37,7 @@ internal static class StorageClientExtensions
         {
             RequestFailedException { Status: 404 } or { Message: "Not Found" } => new StorageError.NotFound(typeof(TEntity)),
             RequestFailedException { Status: 412 } => new StorageError.Conflict(typeof(TEntity)),
+            RequestFailedException { Status: 409 } => new StorageError.AlreadyExists(typeof(TEntity)),
             RequestFailedException => new StorageError.RequestFailed("table storage request", e),
             _ => new StorageError.RequestFailed("table client action", e)
         };
@@ -72,6 +73,17 @@ internal static class StorageClientExtensions
                 return new StorageError.RequestFailed("table query", e);
             }
         }
+
+        /// <summary>Deletes every row of <paramref name="partition"/>; returns how many.</summary>
+        public Task<Result<int, StorageError>> DeletePartition<T>(string partition, CancellationToken token)
+            where T : class, ITableEntity =>
+            client.ExecuteQuery<T>(TableClient.CreateQueryFilter($"PartitionKey eq {partition}"), token,
+                    [nameof(ITableEntity.PartitionKey), nameof(ITableEntity.RowKey)])
+                .Bind(rows => client.AddBatch(
+                        rows.Select(row => new TableEntity(row.PartitionKey, row.RowKey) { ETag = ETag.All }),
+                        token,
+                        TableTransactionActionType.Delete)
+                    .Map(_ => rows.Length));
 
         public async Task<Result<Unit, StorageError>> AddBatch<T>(IEnumerable<T> entities,
             CancellationToken token,

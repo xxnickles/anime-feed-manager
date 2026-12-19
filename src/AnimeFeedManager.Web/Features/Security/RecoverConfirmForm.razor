@@ -1,30 +1,12 @@
-@if (Model.RegisterToken is not null)
+@if (Recovered)
 {
-    <div id="recover-confirm-form"
-         class="card-body"
-         data-passkey-token="@Model.RegisterToken"
-         _="@Script">
-
-        <div data-passkey-loading class="flex flex-col items-center gap-4">
-            <span class="loading loading-spinner loading-lg text-primary"></span>
-            <p class="text-center">Setting up your passkey...</p>
-        </div>
-
-        <div data-passkey-success hidden class="flex flex-col items-center gap-4">
+    <div id="recover-confirm-form">
+        <div class="flex flex-col items-center gap-4">
             <svg xmlns="http://www.w3.org/2000/svg" class="stroke-success h-16 w-16" fill="none" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <p class="text-center text-lg font-semibold">Passkey added successfully!</p>
-            <a class="btn btn-primary" href="/login">Login now</a>
-        </div>
-
-        <div data-passkey-error hidden class="flex flex-col items-center gap-4">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-error h-16 w-16" fill="none" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p data-passkey-error-message class="text-center text-error"></p>
-            <button type="button" class="btn btn-outline" data-passkey-retry>Try again</button>
-            <a class="link link-primary text-sm" href="/recover">Request a new link</a>
+            <p class="text-center text-2xl font-bold">Passkey added successfully!</p>
+            <a class="btn btn-primary" href="/login">Sign in now</a>
         </div>
     </div>
 }
@@ -35,45 +17,46 @@ else
               hx-post="/recover/confirm"
               hx-swap="outerHTML"
               hx-indicator="#recover-confirm-loader"
-              class="card-body">
+              class="flex flex-col gap-5">
 
         <input type="hidden" name="@nameof(Model.Token)" value="@Model.Token"/>
 
-        <div>
-            <h1 class="text-xl font-semibold">Add a new passkey</h1>
-            <p class="mt-1 text-sm text-base-content/70">Your device will ask you to create a passkey for this account. The link stops working once you continue.</p>
-        </div>
+        <AuthHeading Kicker="Find your way back" Title="Add a new passkey">Your device will ask you to create a passkey for this account. The link stops working once the passkey is saved.</AuthHeading>
 
-        <fieldset class="form-control mt-6">
-            <button type="submit" class="btn btn-primary">
+        <fieldset class="flex flex-col gap-2">
+            <button type="submit" class="btn btn-primary h-[50px] w-full text-[15px]">
                 Add Passkey
             </button>
-            <span id="recover-confirm-loader" class="loading loading-spinner loading-sm htmx-indicator mt-2 mx-auto"></span>
+            <span id="recover-confirm-loader" class="loading loading-spinner loading-sm htmx-indicator mx-auto"></span>
         </fieldset>
 
         @if (Error is not null)
         {
             <FormAlert Message="Error" />
-            <p class="mt-2 text-sm text-base-content/70"><a class="link link-primary font-semibold" href="/recover">Request a new link</a></p>
+            <p class="text-sm text-base-content/70"><a class="link link-primary font-semibold" href="/recover">Request a new link</a></p>
         }
     </EditForm>
 }
 
 @code {
+    public const string Id = "recover-confirm-form";
+
     [Parameter] public RecoverConfirmViewModel Model { get; set; } = new();
     [Parameter] public RenderFragment? Error { get; set; }
+    [Parameter] public bool Recovered { get; set; }
 
-    private static RenderFragment AsRenderFragment(RecoverConfirmViewModel model, RenderFragment? error = null) => builder =>
-    {
-        builder.OpenComponent<RecoverConfirmForm>(0);
-        builder.AddAttribute(1, nameof(Model), model);
-        builder.AddAttribute(2, nameof(Error), error);
-        builder.CloseComponent();
-    };
+    private static RenderFragment AsRenderFragment(RecoverConfirmViewModel model, RenderFragment? error, bool recovered) =>
+        builder =>
+        {
+            builder.OpenComponent<RecoverConfirmForm>(0);
+            builder.AddAttribute(1, nameof(Model), model);
+            builder.AddAttribute(2, nameof(Error), error);
+            builder.AddAttribute(3, nameof(Recovered), recovered);
+            builder.CloseComponent();
+        };
 
     public static RenderFragment ErrorFragment(RecoverConfirmViewModel model, RenderFragment error) =>
-        AsRenderFragment(model, error);
+        AsRenderFragment(model, error, false);
 
-    public static RenderFragment SuccessFragment(RecoverConfirmViewModel model) =>
-        AsRenderFragment(model);
+    public static RenderFragment SuccessFragment() => AsRenderFragment(new RecoverConfirmViewModel(), null, true);
 }

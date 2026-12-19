@@ -1,0 +1,39 @@
+@* Static tilted wall: posters size to whichever card dimension needs more, so any card shape stays covered. *@
+<div class="absolute inset-0 overflow-hidden [container-type:size]" aria-hidden="true">
+    <div class="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 -rotate-8 gap-2.5">
+        @foreach (var column in _columns)
+        {
+            <div class="@($"flex w-[max(32.5cqw,31cqh)] flex-col gap-2.5 {column.Shift}")">
+                @foreach (var poster in column.Posters)
+                {
+                    <img src="@poster" alt="" loading="lazy" decoding="async"
+                         class="block aspect-[360/504] w-full rounded-[10px] object-cover"/>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private const int ColumnCount = 4;
+
+    // Literal classes so Tailwind's scanner sees them.
+    private static readonly string[] ColumnShifts =
+        ["-translate-y-[6%]", "translate-y-[8%]", "-translate-y-[12%]", "translate-y-[3%]"];
+
+    private ImmutableArray<WallColumn> _columns = [];
+
+    [Parameter, EditorRequired] public ImmutableArray<Uri> Slots { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var perColumn = Slots.Length / ColumnCount;
+        _columns =
+        [
+            ..Enumerable.Range(0, ColumnCount).Select(index =>
+                new WallColumn(ColumnShifts[index], [..Slots.Skip(index * perColumn).Take(perColumn)]))
+        ];
+    }
+
+    private sealed record WallColumn(string Shift, ImmutableArray<Uri> Posters);
+}

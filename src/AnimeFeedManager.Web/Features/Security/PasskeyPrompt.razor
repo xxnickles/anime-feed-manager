@@ -1,0 +1,63 @@
+@* Runs one passkey ceremony from server-issued options, then posts the browser's response to CompleteRoute. *@
+<div id="@Id"
+     class="card-body"
+     data-passkey-options="@Options"
+     data-passkey-mode="@ModeValue"
+     _="@Script">
+
+    <form hx-post="@CompleteRoute"
+          hx-target="@($"#{Id}")"
+          hx-swap="outerHTML"
+          hx-trigger="passkeyReady">
+        <input type="hidden" name="@nameof(PasskeyCredentialViewModel.Credential)" data-passkey-credential/>
+        @foreach (var (name, value) in Fields)
+        {
+            <input type="hidden" name="@name" value="@value"/>
+        }
+    </form>
+
+    <div data-passkey-waiting class="flex flex-col items-center gap-4">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+        <p class="text-center">@WaitingMessage</p>
+    </div>
+
+    <div data-passkey-error hidden class="flex flex-col items-center gap-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="stroke-error h-16 w-16" fill="none" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p data-passkey-error-message class="text-center text-error"></p>
+        <button type="button" class="btn btn-outline" data-passkey-retry>Try again</button>
+    </div>
+</div>
+
+@code {
+    public enum Ceremony
+    {
+        Create,
+        Get
+    }
+
+    [Parameter, EditorRequired] public string Id { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Options { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public Ceremony Mode { get; set; }
+    [Parameter, EditorRequired] public string CompleteRoute { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string WaitingMessage { get; set; } = string.Empty;
+
+    /// <summary>Extra hidden fields posted with the response.</summary>
+    [Parameter] public IReadOnlyDictionary<string, string> Fields { get; set; } = new Dictionary<string, string>();
+
+    private string ModeValue => Mode == Ceremony.Create ? "create" : "get";
+
+    public static RenderFragment AsRenderFragment(string id, string options, Ceremony mode, string completeRoute,
+        string waitingMessage, IReadOnlyDictionary<string, string>? fields = null) => builder =>
+    {
+        builder.OpenComponent<PasskeyPrompt>(0);
+        builder.AddAttribute(1, nameof(Id), id);
+        builder.AddAttribute(2, nameof(Options), options);
+        builder.AddAttribute(3, nameof(Mode), mode);
+        builder.AddAttribute(4, nameof(CompleteRoute), completeRoute);
+        builder.AddAttribute(5, nameof(WaitingMessage), waitingMessage);
+        builder.AddAttribute(6, nameof(Fields), fields ?? new Dictionary<string, string>());
+        builder.CloseComponent();
+    };
+}

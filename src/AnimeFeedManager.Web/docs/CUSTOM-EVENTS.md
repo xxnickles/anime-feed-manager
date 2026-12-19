@@ -25,7 +25,8 @@ Custom events bridging client-side auth flows with HTMX form submission.
 
 | Event | Description | Payload | Dispatched From | Listened By |
 |-------|-------------|---------|-----------------|-------------|
-| `loginComplete` | Fired after successful passwordless authentication verification | - | `LoginForm.razor.hs` (hyperscript `send loginComplete to me`) | `LoginForm.razor:5` - HTMX `hx-trigger` submits the login form to the server |
+| `runPasskey` | Starts (or retries) the browser passkey request from the prompt's options | - | `PasskeyPrompt.razor.hs` (`init` and the retry button) | `PasskeyPrompt.razor.hs` |
+| `passkeyReady` | The browser returned a credential; its JSON is in the hidden credential field | - | `PasskeyPrompt.razor.hs` (`send passkeyReady to the first <form/> in me`) | `PasskeyPrompt.razor` - the hidden form's `hx-trigger` posts it to the completion endpoint |
 
 ## SignalR Connection Events
 

@@ -23,7 +23,7 @@ Process schedules and their Azure settings: [deployment/README.md](deployment/RE
 
 | Layer | Stack |
 |---|---|
-| Web | Blazor SSR (no `blazor.web.js`), [htmx 4](https://four.htmx.org), [hyperscript](https://hyperscript.org/), Tailwind CSS 4 + DaisyUI 5, Passwordless.dev passkeys |
+| Web | Blazor SSR (no `blazor.web.js`), [htmx 4](https://four.htmx.org), [hyperscript](https://hyperscript.org/), Tailwind CSS 4 + DaisyUI 5, passkeys via the ASP.NET Core Identity passkey handler |
 | Backend | [Azure Functions](https://learn.microsoft.com/azure/azure-functions/dotnet-isolated-process-guide) (isolated worker, .NET 10), Azure Storage tables/queues/blobs, Azure SignalR |
 | Telemetry | OpenTelemetry: Aspire dashboard locally, Application Insights in Azure |
 | Local orchestration | [Aspire](https://aspire.dev) |
@@ -43,14 +43,6 @@ Process schedules and their Azure settings: [deployment/README.md](deployment/RE
 Aspire starts Azurite (persistent data), the Azure SignalR emulator, the JS/CSS watch, Functions and the Web app; its dashboard shows logs and traces from both hosts.
 
 ## Local configuration
-
-**Web** (user secrets):
-
-```bash
-cd src/AnimeFeedManager.Web
-dotnet user-secrets set "Passwordless:ApiKey" "<api-key>"
-dotnet user-secrets set "Passwordless:ApiSecret" "<api-secret>"
-```
 
 **Functions**: create `src/AnimeFeedManager.Functions/local.settings.json` (gitignored). It supplies the notification and import timer schedules; Aspire injects `AutomatedBindingSchedule` and `FeedSettlementSchedule`. A timer whose schedule setting is missing stops the Functions host:
 
@@ -123,7 +115,6 @@ Not affiliated with any of the sites below. The app links to releases listed on 
 | Tailwind CSS | [tailwindcss.com](https://tailwindcss.com/) |
 | daisyUI | [daisyui.com](https://daisyui.com/) |
 | Chart.js | [chartjs.org](https://www.chartjs.org/) |
-| Passwordless.dev (Bitwarden) | [bitwarden.com/products/passwordless](https://bitwarden.com/products/passwordless/) |
 | OpenTelemetry | [opentelemetry.io](https://opentelemetry.io/) |
 
 ## AI assistance

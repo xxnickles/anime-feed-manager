@@ -1,6 +1,7 @@
 using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.Scrapping;
 using AnimeFeedManager.Features.Tv.Subscriptions.Management;
+using AnimeFeedManager.Features.User.Accounts;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.RegistrationProcess;
 using AnimeFeedManager.Features.User.Recovery;
@@ -33,7 +34,7 @@ internal static class ErrorContents
                 TextBody("The requested resource was not found.")),
             StorageError.Conflict => new ErrorContent(StatusCodes.Status409Conflict, ToastType.Warning,
                 TextBody("This item changed since it was loaded. Reload and try again.")),
-            StorageError.RequestFailed or StorageError.TableNotConfigured
+            StorageError.RequestFailed or StorageError.TableNotConfigured or StorageError.AlreadyExists
                 or StorageError.UnreadablePayload or StorageError.InvalidRecord or StorageError.BatchFailed =>
                 ErrorContent.Fault("An internal server error occurred. Please try again later.")
         };
@@ -53,25 +54,36 @@ internal static class ErrorContents
     {
         internal ErrorContent ToContent() => error switch
         {
-            // Upstream 4xx is the caller's problem (e.g. an invalid token); anything else is Passwordless failing.
-            AuthError.PasswordlessFailure { ProblemDetails.Status: >= 400 and < 500 } passwordless =>
-                new ErrorContent(passwordless.ProblemDetails.Status, ToastType.Warning,
-                    TextBody("We couldn't verify your passkey. Please try again.")),
-            AuthError.PasswordlessFailure or AuthError.UnusableVerification => Upstream(
-                "The sign-in service is unavailable. Please try again later."),
             AuthError.RequestFailed => ErrorContent.Unexpected,
-            AuthError.UserNotVerified => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
-                TextBody("We couldn't verify your sign-in. Please try again.")),
             AuthError.UserNotFound => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
                 TextBody("No account matches these details.")),
+            AuthError.PasskeyRejected => new ErrorContent(StatusCodes.Status400BadRequest, ToastType.Warning,
+                TextBody("We couldn't verify your passkey. Please try again.")),
+            AuthError.PasskeyCeremonyExpired => new ErrorContent(StatusCodes.Status400BadRequest, ToastType.Warning,
+                TextBody("The passkey request expired. Please try again.")),
+            AuthError.PasskeyAlreadyRegistered => new ErrorContent(StatusCodes.Status409Conflict, ToastType.Warning,
+                TextBody("This passkey is already registered.")),
             AuthError.UserAlreadyExists => new ErrorContent(StatusCodes.Status409Conflict, ToastType.Warning,
                 TextBody("An account with this email already exists.")),
-            AuthError.RecoveryLinkInvalid => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
-                TextBody("This recovery link is invalid or has already been used.")),
-            AuthError.RecoveryLinkExpired => new ErrorContent(StatusCodes.Status410Gone, ToastType.Warning,
-                TextBody("This recovery link has expired.")),
-            AuthError.RecoveryRateLimited => new ErrorContent(StatusCodes.Status429TooManyRequests, ToastType.Warning,
-                TextBody("Too many recovery requests. Try again in a few minutes."))
+            AuthError.EmailLinkInvalid => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
+                TextBody("This link is invalid or has already been used.")),
+            AuthError.EmailLinkExpired => new ErrorContent(StatusCodes.Status410Gone, ToastType.Warning,
+                TextBody("This link has expired.")),
+            AuthError.EmailLinkRateLimited => new ErrorContent(StatusCodes.Status429TooManyRequests, ToastType.Warning,
+                TextBody("Too many requests. Try again in a few minutes."))
+        };
+    }
+
+    extension(AccountError error)
+    {
+        internal ErrorContent ToContent() => error switch
+        {
+            AccountError.AccountNotFound => new ErrorContent(StatusCodes.Status404NotFound, ToastType.Warning,
+                TextBody("No account matches these details.")),
+            AccountError.AdminNotRemovable => new ErrorContent(StatusCodes.Status403Forbidden, ToastType.Warning,
+                TextBody("Admin accounts can't be removed. Revoke the admin role first.")),
+            AccountError.OwnRoleUnchangeable => new ErrorContent(StatusCodes.Status403Forbidden, ToastType.Warning,
+                TextBody("You can't change your own role."))
         };
     }
 
@@ -121,6 +133,16 @@ internal static class ErrorContents
         {
             ValidationError validation => validation.ToContent(),
             StorageError storage => storage.ToContent(),
+            AuthError auth => auth.ToContent(),
+            DeliveryError delivery => delivery.ToContent()
+        };
+    }
+
+    extension(RequestRegistrationLinkError error)
+    {
+        internal ErrorContent ToContent() => error switch
+        {
+            ValidationError validation => validation.ToContent(),
             AuthError auth => auth.ToContent(),
             DeliveryError delivery => delivery.ToContent()
         };

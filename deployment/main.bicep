@@ -8,14 +8,6 @@ param smtpFromEmail string
 @description('SMTP password (Resend API key)')
 param smtpPassword string
 
-@description('Passwordless public API key')
-#disable-next-line secure-secrets-in-params // Public key: rendered into every page
-param passwordlessApiKey string
-
-@secure()
-@description('Passwordless API secret')
-param passwordlessApiSecret string
-
 @description('Notification sender display name')
 param smtpFromName string = 'Anime Feed Manager'
 
@@ -31,8 +23,8 @@ param automatedBindingSchedule string = '0 20 5 * * *'
 @description('Cron schedule for nyaa feed settlement (NCrontab 6-field format)')
 param feedSettlementSchedule string = '0 40 6 * * *'
 
-@description('Cron schedule for expired recovery link cleanup (NCrontab 6-field format)')
-param recoveryLinkCleanupSchedule string = '0 0 7 * * *'
+@description('Cron schedule for expired email link cleanup (NCrontab 6-field format)')
+param emailLinkCleanupSchedule string = '0 0 7 * * *'
 
 @description('Custom hostname for the web app (DNS must already point at it); empty keeps the default hostname only')
 param customHostName string = ''
@@ -63,7 +55,7 @@ module functions 'modules/functions.bicep' = {
     scrapingSchedule: scrapingSchedule
     automatedBindingSchedule: automatedBindingSchedule
     feedSettlementSchedule: feedSettlementSchedule
-    recoveryLinkCleanupSchedule: recoveryLinkCleanupSchedule
+    emailLinkCleanupSchedule: emailLinkCleanupSchedule
     webAppUrl: webAppUrl
   }
 }
@@ -76,8 +68,6 @@ module blazorApp 'modules/blazor-app.bicep' = {
     storageAccountName: common.outputs.storageAccountName
     appInsightsConnectionString: common.outputs.appInsightsConnectionString
     signalRName: functions.outputs.signalRName
-    passwordlessApiKey: passwordlessApiKey
-    passwordlessApiSecret: passwordlessApiSecret
     customHostName: customHostName
   }
 }

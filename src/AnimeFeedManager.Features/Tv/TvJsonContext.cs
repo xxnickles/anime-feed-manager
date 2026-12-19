@@ -1,3 +1,5 @@
+using AnimeFeedManager.Features.Tv.Artwork.Events;
+using AnimeFeedManager.Features.Tv.Artwork.Storage;
 using AnimeFeedManager.Features.Tv.FeedManager.Events;
 using AnimeFeedManager.Features.Tv.FeedManager.Storage;
 using AnimeFeedManager.Features.Tv.Library.Events;
@@ -15,6 +17,8 @@ namespace AnimeFeedManager.Features.Tv;
 [JsonSerializable(typeof(BackfillNyaaSeries))]
 [JsonSerializable(typeof(RunAutomatedBinding))]
 [JsonSerializable(typeof(RunFeedSettlement))]
+[JsonSerializable(typeof(FeaturedArtworkRequested))]
+[JsonSerializable(typeof(SeasonCardArtworkRequested))]
 // Event Payloads
 [JsonSerializable(typeof(ScrapTvLibraryResult))]
 [EventPayloadSerializerContext(typeof(ScrapTvLibraryResult))]
@@ -34,7 +38,17 @@ namespace AnimeFeedManager.Features.Tv;
 [EventPayloadSerializerContext(typeof(AutomatedBindingFailed))]
 [JsonSerializable(typeof(NyaaBackfillFailed))]
 [EventPayloadSerializerContext(typeof(NyaaBackfillFailed))]
+[JsonSerializable(typeof(FeaturedArtworkGenerated))]
+[EventPayloadSerializerContext(typeof(FeaturedArtworkGenerated))]
+[JsonSerializable(typeof(FeaturedArtworkFailed))]
+[EventPayloadSerializerContext(typeof(FeaturedArtworkFailed))]
+[JsonSerializable(typeof(SeasonCardArtworkGenerated))]
+[EventPayloadSerializerContext(typeof(SeasonCardArtworkGenerated))]
+[JsonSerializable(typeof(SeasonCardArtworkFailed))]
+[EventPayloadSerializerContext(typeof(SeasonCardArtworkFailed))]
 // Stored records
 [JsonSerializable(typeof(NyaaPoll))]
+[JsonSerializable(typeof(FeaturedArtwork))]
+[JsonSerializable(typeof(SeasonCardArtwork))]
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 internal partial class TvJsonContext : JsonSerializerContext;

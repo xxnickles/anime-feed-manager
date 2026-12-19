@@ -96,9 +96,11 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AnimeFeedManager.SystemEvents.Update` | System event update/dispatch | Functions |
 | `AnimeFeedManager.Tv.FeedManager` | Nyaa feed bindings: bind, backfill, automated binding, settlement | Functions |
 | `AnimeFeedManager.Tv.FeedManager.Queries` | Feed manager admin queries and the public release listing | Web |
+| `AnimeFeedManager.Tv.Artwork` | Artwork snapshots for the auth pages and the Seasons page cards | Functions |
 | `AnimeFeedManager.Messaging` | Queue send and process spans | Web, Functions |
 | `AnimeFeedManager.Images` | Series image provisioning | Functions |
-| `AnimeFeedManager.User.Recovery` | Passkey recovery email and expired link cleanup | Functions |
+| `AnimeFeedManager.User.EmailLinks` | Recovery and registration link emails, expired link cleanup | Functions |
+| `AnimeFeedManager.User.Accounts` | Deleted account purge and admin grant emails | Functions |
 | `AnimeFeedManager.Web.Admin` | Admin endpoint handlers | Web |
 | `AnimeFeedManager.Web.Security` | Auth, recovery and passkey endpoint handlers | Web |
 | `AnimeFeedManager.Web.Tv` | TV library/subscription endpoint handlers | Web |
@@ -117,8 +119,11 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `TvSubscriptionsTelemetry.NotifyUserSpan` | `Tv.Subscriptions.NotifyUser` | Tv.Subscriptions.Feed | Functions |
 | `ImagesTelemetry.DownloadSpan` | `Images.Download` (child of `Tv.Library.Import`) | Images | Functions |
 | `SystemEventsTelemetry.UpdateSpan` | `SystemEvents.Update` | SystemEvents.Update | Functions |
-| `RecoveryTelemetry.SendLinkSpan` | `User.Recovery.SendLink` | User.Recovery | Functions |
-| `RecoveryTelemetry.CleanupLinksSpan` | `User.Recovery.CleanupLinks` | User.Recovery | Functions |
+| `EmailLinkTelemetry.SendRecoveryLinkSpan` | `User.EmailLinks.SendRecoveryLink` | User.EmailLinks | Functions |
+| `EmailLinkTelemetry.SendRegistrationLinkSpan` | `User.EmailLinks.SendRegistrationLink` | User.EmailLinks | Functions |
+| `EmailLinkTelemetry.CleanupSpan` | `User.EmailLinks.Cleanup` | User.EmailLinks | Functions |
+| `AccountTelemetry.PurgeSpan` | `User.Accounts.Purge` | User.Accounts | Functions |
+| `AccountTelemetry.NotifyAdminGrantedSpan` | `User.Accounts.NotifyAdminGranted` | User.Accounts | Functions |
 | `FeedManagerTelemetry.BindSeriesSpan` | `Tv.FeedManager.BindSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.BackfillSeriesSpan` | `Tv.FeedManager.BackfillSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.AutomatedBindingSpan` | `Tv.FeedManager.AutomatedBinding` | Tv.FeedManager | Functions |
@@ -127,14 +132,21 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `FeedManagerTelemetry.QuerySeriesSpan` | `Tv.FeedManager.QuerySeries` | Tv.FeedManager.Queries | Web |
 | `FeedManagerTelemetry.SearchReleasesSpan` | `Tv.FeedManager.SearchReleases` | Tv.FeedManager.Queries | Web |
 | `FeedManagerTelemetry.QueryReleaseListingSpan` | `Tv.FeedManager.QueryReleaseListing` | Tv.FeedManager.Queries | Web |
+| `ArtworkTelemetry.GenerateSpan` | `Tv.Artwork.Generate` | Tv.Artwork | Functions |
+| `ArtworkTelemetry.GenerateSeasonCardsSpan` | `Tv.Artwork.GenerateSeasonCards` | Tv.Artwork | Functions |
 | `RealTimeTelemetry.NegotiateSpan` | `RealTime.Negotiate` | Web.RealTime | Web |
 | `AdminTelemetry.UpdateTvSeasonSpan` | `Admin.UpdateTvSeason` | Web.Admin | Web |
 | `AdminTelemetry.UpdateLatestTvSeasonSpan` | `Admin.UpdateLatestTvSeason` | Web.Admin | Web |
 | `AdminTelemetry.TriggerFeedNotificationsSpan` | `Admin.TriggerFeedNotifications` | Web.Admin | Web |
 | `AdminTelemetry.TriggerAutomatedBindingSpan` | `Admin.TriggerAutomatedBinding` | Web.Admin | Web |
 | `AdminTelemetry.TriggerFeedSettlementSpan` | `Admin.TriggerFeedSettlement` | Web.Admin | Web |
-| `AdminTelemetry.TriggerRecoveryLinkCleanupSpan` | `Admin.TriggerRecoveryLinkCleanup` | Web.Admin | Web |
+| `AdminTelemetry.TriggerEmailLinkCleanupSpan` | `Admin.TriggerEmailLinkCleanup` | Web.Admin | Web |
+| `AdminTelemetry.FindAccountSpan` | `Admin.FindAccount` | Web.Admin | Web |
+| `AdminTelemetry.ChangeAccountRoleSpan` | `Admin.ChangeAccountRole` | Web.Admin | Web |
+| `AdminTelemetry.RemoveAccountSpan` | `Admin.RemoveAccount` | Web.Admin | Web |
 | `AdminTelemetry.SetFeaturedSeasonSpan` | `Admin.SetFeaturedSeason` | Web.Admin | Web |
+| `AdminTelemetry.RegenerateFeaturedArtworkSpan` | `Admin.RegenerateFeaturedArtwork` | Web.Admin | Web |
+| `AdminTelemetry.RegenerateSeasonCardArtworkSpan` | `Admin.RegenerateSeasonCardArtwork` | Web.Admin | Web |
 | `AdminTelemetry.LibraryScrapSummarySpan` | `Admin.LibraryScrapSummary` | Web.Admin | Web |
 | `AdminTelemetry.NotificationSummarySpan` | `Admin.NotificationSummary` | Web.Admin | Web |
 | `AdminTelemetry.LastScrapeStatSpan` | `Admin.LastScrapeStat` | Web.Admin | Web |
@@ -156,8 +168,14 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `SecurityTelemetry.LoginSpan` | `Security.Login` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryRequestSpan` | `Security.RecoveryRequest` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryInspectSpan` | `Security.RecoveryInspect` | Web.Security | Web |
+| `SecurityTelemetry.RegistrationRequestSpan` | `Security.RegistrationRequest` | Web.Security | Web |
+| `SecurityTelemetry.RegistrationInspectSpan` | `Security.RegistrationInspect` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryConfirmSpan` | `Security.RecoveryConfirm` | Web.Security | Web |
 | `SecurityTelemetry.PasskeysRemoveSpan` | `Security.PasskeysRemove` | Web.Security | Web |
+| `SecurityTelemetry.PasskeyOptionsSpan` | `Security.PasskeyOptions` | Web.Security | Web |
+| `SecurityTelemetry.PasskeyRenameSpan` | `Security.PasskeyRename` | Web.Security | Web |
+| `SecurityTelemetry.SeasonWallSpan` | `Security.SeasonWall` | Web.Security | Web |
+| `SecurityTelemetry.AccountDeleteSpan` | `Security.AccountDelete` | Web.Security | Web |
 | `Telemetry.MessagingSendOperation` + queue | `send {queue}` (Producer) | Messaging | Web, Functions |
 | `Telemetry.MessagingProcessOperation` + queue | `process {queue}` (Consumer) | Messaging | Functions |
 
@@ -204,7 +222,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `notification.count` | Notifications sent. |
 | `notification.user_count` | Users to be notified. |
 | `schedule.next_run` | Next timer fire time. |
-| `recovery.deleted_count` | Expired recovery links deleted by a cleanup run. |
+| `email_link.deleted_count` | Expired email links deleted by a cleanup run. |
 | `feed.title` | Feed title of a show. |
 | `nyaa.group` | Fansub group of a nyaa binding. |
 | `nyaa.release_title` | Group's release title of a nyaa binding. |
@@ -217,6 +235,8 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `nyaa.tie_count` | Schedule shows automated binding left unbound on a tie. |
 | `nyaa.stamped_count` | Feeds stamped complete by feed settlement. |
 | `nyaa.retired_count` | Feeds retired (untracked, library completed) by feed settlement. |
+| `artwork.cover_count` | Distinct covers stored in the featured-season artwork snapshot. |
+| `artwork.season_count` | Seasons stored in the season card artwork snapshot. |
 | `image.name` | Image file name. |
 | `image.size` | Stored payload size in bytes. |
 | `image.content_type` | Served media type. |

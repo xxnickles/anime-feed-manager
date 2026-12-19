@@ -60,7 +60,7 @@ Storage uses the `Aspire:` sections, not `ConnectionStrings:*`: a `ConnectionStr
 | Setting | Purpose | Required |
 |---|---|---|
 | `ConnectionStrings:BlobConnection`, `ConnectionStrings:QueueConnection`, `ConnectionStrings:TablesConnection` | Storage clients | Yes |
-| `Passwordless:ApiKey`, `Passwordless:ApiSecret` | [Passwordless.dev](https://bitwarden.com/products/passwordless/) passkeys | Yes |
+| `WebApp:CustomHostName` | The only host served (others get 403) and the passkey relying party; unset, the request host is both | In Azure, with a custom domain |
 | `ConnectionStrings:signalr` | SignalR negotiation and admin group membership (`AuthType=azure.msi` in Azure) | Yes |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Azure Monitor exporter | In Azure |
 

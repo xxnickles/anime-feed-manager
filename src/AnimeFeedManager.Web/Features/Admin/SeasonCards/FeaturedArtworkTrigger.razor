@@ -1,0 +1,31 @@
+@using AnimeFeedManager.Web.Features.Admin.Base
+@implements INotifiableComponent<Noop>
+<AdminActionRow ViewModel="@ViewModel"
+                FormName="@FormName"
+                Title="Login artwork"
+                Description="Resample the sign-in page covers from the featured season. Also runs when a new season is featured."
+                SubmitText="Regenerate"
+                hx-swap="outerHTML"
+                hx-post="/admin/seasons/featured-artwork"
+                hx-confirm="Do you want to regenerate the login artwork?"></AdminActionRow>
+
+@code {
+
+    private const string FormName = "featured-artwork-trigger-form";
+
+    [Parameter] public Noop ViewModel { get; set; } = new();
+
+    public static RenderFragment AsRenderFragment(Noop viewModel) =>
+        builder =>
+        {
+            builder.OpenComponent<FeaturedArtworkTrigger>(0);
+            builder.AddAttribute(1, nameof(ViewModel), viewModel);
+            builder.CloseComponent();
+        };
+
+    public static RenderFragment OkNotificationContent(Noop viewModel) =>
+        builder => { builder.AddContent(0, "The login artwork will be regenerated in the background"); };
+
+    public static string SuccessNotificationTitle { get; } = "Login artwork has been scheduled";
+    public static string ErrorNotificationTitle { get; } = "Login artwork has failed";
+}

@@ -34,14 +34,6 @@
       ]
     },
     {
-      "library": "@passwordlessdev/passwordless-client@1.2.4",
-      "destination": "wwwroot/lib/passwordless-client",
-      "files": [
-        "dist/umd/passwordless.umd.js",
-        "dist/umd/passwordless.umd.min.js"
-      ]
-    },
-    {
       "library": "apexcharts@8.10.1",
       "destination": "wwwroot/lib/apexcharts/",
       "files": [
