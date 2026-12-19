@@ -382,6 +382,9 @@
   .\@container {
     container-type: inline-size;
   }
+  .\[container-type\:size\] {
+    container-type: size;
+  }
   @layer daisyui.l1.l2.l3 {
     .modal {
       pointer-events: none;
@@ -2786,6 +2789,9 @@
   .top-0 {
     top: 0px;
   }
+  .top-1\/2 {
+    top: calc(1 / 2 * 100%);
+  }
   .top-2 {
     top: calc(var(--spacing) * 2);
   }
@@ -2794,6 +2800,9 @@
   }
   .bottom-0 {
     bottom: 0px;
+  }
+  .left-1\/2 {
+    left: calc(1 / 2 * 100%);
   }
   @layer daisyui.l1.l2.l3 {
     .hero-content {
@@ -3789,6 +3798,9 @@
   .w-60 {
     width: calc(var(--spacing) * 60);
   }
+  .w-\[max\(32\.5cqw\,31cqh\)\] {
+    width: max(32.5cqw, 31cqh);
+  }
   .w-\[min\(92vw\,32rem\)\] {
     width: min(92vw, 32rem);
   }
@@ -3891,8 +3903,32 @@
   .basis-full {
     flex-basis: 100%;
   }
+  .-translate-x-1\/2 {
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
   .-translate-x-full {
     --tw-translate-x: -100%;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .-translate-y-1\/2 {
+    --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .-translate-y-\[6\%\] {
+    --tw-translate-y: calc(6% * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .-translate-y-\[12\%\] {
+    --tw-translate-y: calc(12% * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .translate-y-\[3\%\] {
+    --tw-translate-y: 3%;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .translate-y-\[8\%\] {
+    --tw-translate-y: 8%;
     translate: var(--tw-translate-x) var(--tw-translate-y);
   }
   .scale-65 {
@@ -4216,6 +4252,9 @@
   }
   .rounded-2xl {
     border-radius: var(--radius-2xl);
+  }
+  .rounded-\[10px\] {
+    border-radius: 10px;
   }
   .rounded-box {
     border-radius: var(--radius-box);
@@ -5301,8 +5340,8 @@
     .md\:grid-cols-\[minmax\(0\,1\.4fr\)_4\.5rem_minmax\(0\,1\.6fr\)_minmax\(0\,1\.6fr\)\] {
       grid-template-columns: minmax(0,1.4fr) 4.5rem minmax(0,1.6fr) minmax(0,1.6fr);
     }
-    .md\:grid-rows-\[repeat\(2\,minmax\(14rem\,1fr\)\)\] {
-      grid-template-rows: repeat(2,minmax(14rem,1fr));
+    .md\:grid-rows-\[repeat\(2\,minmax\(16rem\,1fr\)\)\] {
+      grid-template-rows: repeat(2,minmax(16rem,1fr));
     }
     .md\:flex-col {
       flex-direction: column;

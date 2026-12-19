@@ -1,6 +1,10 @@
 @page "/Seasons"
 @using AnimeFeedManager.Features.Seasons.Storage
+@using AnimeFeedManager.Features.Tv.Artwork
+@using AnimeFeedManager.Features.Tv.Artwork.Storage.Stores
+@using Azure.Storage.Blobs
 @inject ITableClientFactory TableClientFactory
+@inject BlobServiceClient BlobServiceClient
 @inject ILogger<SeasonsPage> Logger
 
 <AppPageTitle Title="@PageTitle("Seasons")"/>
@@ -18,11 +22,14 @@
     else
     {
         <section
-            class="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),0.9fr))] md:grid-cols-2 md:grid-rows-[repeat(2,minmax(14rem,1fr))] md:flex-1 md:min-h-0 justify-center gap-8 px-2 md:px-10 py-2 md:py-4 mt-8 md:mt-2">
+            class="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),0.9fr))] md:grid-cols-2 md:grid-rows-[repeat(2,minmax(16rem,1fr))] md:flex-1 md:min-h-0 justify-center gap-8 px-2 md:px-10 py-2 md:py-4 mt-8 md:mt-2">
             @foreach (var season in _seasons)
             {
-                <article class="card rounded-2xl overflow-hidden min-h-72 md:min-h-0 bg-cover bg-center"
-                         style="background-image: url('/images/seasons/@(GetSeasonImage(season.Season))')">
+                <article class="@CardClasses(season)" style="@CardStyle(season)">
+                    @if (!season.Wall.IsEmpty)
+                    {
+                        <SeasonCardWall Slots="@season.Wall"/>
+                    }
                     <div class="card-body relative mt-auto grow-0 bg-base-100/30 text-gray-900">
                         <h2 class="badge badge-neutral badge-xl uppercase text-xl font-normal">
                             @season.Season
@@ -51,6 +58,11 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var walls = await TableClientFactory.TableStorageSeasonCardArtworkGetter
+            .GetSeasonCardWalls(BlobServiceClient.Uri, CancellationToken.None)
+            .FlushLogs(Logger)
+            .MatchToValue(walls => walls, _ => SeasonCardWalls.Empty);
+
         await TableClientFactory.TableStorageAllSeasonsGetter(CancellationToken.None)
             .FlushLogs(Logger)
             .Match(
@@ -63,7 +75,8 @@
                             .GroupBy(s => s.Season)
                             .Select(g => new SeasonGroup(
                                 g.Key,
-                                [.. g.Select(s => s.Year).OrderByDescending(y => y.Value)]
+                                [.. g.Select(s => s.Year).OrderByDescending(y => y.Value)],
+                                walls.For(g.Key)
                             ))
                             .OrderBy(sg => sg.Season) // Or your preferred sort order
                     ];
@@ -79,6 +92,14 @@
 
     private static string GetSeasonLink(Season season, Year year) =>
         $"{new SeriesSeason(season, year).ToSeasonKey()}/{SeriesType.Tv.AsPlural()}";
+
+    private static string CardClasses(SeasonGroup season) => season.Wall.IsEmpty
+        ? "card rounded-2xl overflow-hidden min-h-72 md:min-h-0 bg-cover bg-center"
+        : "card rounded-2xl overflow-hidden min-h-72 md:min-h-0";
+
+    private static string? CardStyle(SeasonGroup season) => season.Wall.IsEmpty
+        ? $"background-image: url('/images/seasons/{GetSeasonImage(season.Season)}')"
+        : null;
 
     private static string GetSeasonImage(Season season) => season switch
     {
