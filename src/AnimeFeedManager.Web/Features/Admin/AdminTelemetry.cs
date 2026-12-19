@@ -13,6 +13,7 @@ internal static class AdminTelemetry
     public const string RemoveAccountSpan = "Admin.RemoveAccount";
     public const string SetFeaturedSeasonSpan = "Admin.SetFeaturedSeason";
     public const string RegenerateFeaturedArtworkSpan = "Admin.RegenerateFeaturedArtwork";
+    public const string RegenerateSeasonCardArtworkSpan = "Admin.RegenerateSeasonCardArtwork";
     public const string LibraryScrapSummarySpan = "Admin.LibraryScrapSummary";
     public const string NotificationSummarySpan = "Admin.NotificationSummary";
     public const string LastScrapeStatSpan = "Admin.LastScrapeStat";

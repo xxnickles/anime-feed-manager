@@ -18,6 +18,7 @@ namespace AnimeFeedManager.Features.Tv;
 [JsonSerializable(typeof(RunAutomatedBinding))]
 [JsonSerializable(typeof(RunFeedSettlement))]
 [JsonSerializable(typeof(FeaturedArtworkRequested))]
+[JsonSerializable(typeof(SeasonCardArtworkRequested))]
 // Event Payloads
 [JsonSerializable(typeof(ScrapTvLibraryResult))]
 [EventPayloadSerializerContext(typeof(ScrapTvLibraryResult))]

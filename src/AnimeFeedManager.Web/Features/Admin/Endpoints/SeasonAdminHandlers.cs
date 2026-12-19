@@ -3,6 +3,7 @@ using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.Seasons.Events;
 using AnimeFeedManager.Features.Seasons.Storage;
 using AnimeFeedManager.Features.Tv.Artwork;
+using AnimeFeedManager.Features.Tv.Artwork.Events;
 using AnimeFeedManager.Web.Features.Admin.SeasonCards;
 
 namespace AnimeFeedManager.Web.Features.Admin.Endpoints;
@@ -43,5 +44,19 @@ internal static class SeasonAdminHandlers
             .FlushLogs(logger)
             .ToComponentNotification(new Noop(), error => error.ToContent())
             .For<FeaturedArtworkTrigger>();
+    }
+
+    internal static async Task<RazorComponentResult> RegenerateSeasonCardArtwork(
+        [FromForm] Noop noop,
+        [FromServices] IDomainPostman domainPostman,
+        [FromServices] ILogger<SeasonCardArtworkTrigger> logger,
+        CancellationToken cancellationToken)
+    {
+        using var activity = Source.StartActivity(AdminTelemetry.RegenerateSeasonCardArtworkSpan);
+        return await domainPostman.SendMessages([new SeasonCardArtworkRequested()], cancellationToken)
+            .MarkActivityErroredOnError()
+            .FlushLogs(logger)
+            .ToComponentNotification(new Noop(), error => error.ToContent())
+            .For<SeasonCardArtworkTrigger>();
     }
 }

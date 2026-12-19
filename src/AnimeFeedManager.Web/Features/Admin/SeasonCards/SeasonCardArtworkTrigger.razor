@@ -1,0 +1,31 @@
+@using AnimeFeedManager.Web.Features.Admin.Base
+@implements INotifiableComponent<Noop>
+<AdminActionRow ViewModel="@ViewModel"
+                FormName="@FormName"
+                Title="Season cards artwork"
+                Description="Resample the Seasons page card posters from the latest year of each season."
+                SubmitText="Regenerate"
+                hx-swap="outerHTML"
+                hx-post="/admin/seasons/season-card-artwork"
+                hx-confirm="Do you want to regenerate the season cards artwork?"></AdminActionRow>
+
+@code {
+
+    private const string FormName = "season-card-artwork-trigger-form";
+
+    [Parameter] public Noop ViewModel { get; set; } = new();
+
+    public static RenderFragment AsRenderFragment(Noop viewModel) =>
+        builder =>
+        {
+            builder.OpenComponent<SeasonCardArtworkTrigger>(0);
+            builder.AddAttribute(1, nameof(ViewModel), viewModel);
+            builder.CloseComponent();
+        };
+
+    public static RenderFragment OkNotificationContent(Noop viewModel) =>
+        builder => { builder.AddContent(0, "The season cards artwork will be regenerated in the background"); };
+
+    public static string SuccessNotificationTitle { get; } = "Season cards artwork has been scheduled";
+    public static string ErrorNotificationTitle { get; } = "Season cards artwork has failed";
+}

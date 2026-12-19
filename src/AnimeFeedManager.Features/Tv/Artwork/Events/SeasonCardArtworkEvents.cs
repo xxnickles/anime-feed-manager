@@ -1,5 +1,16 @@
 namespace AnimeFeedManager.Features.Tv.Artwork.Events;
 
+/// <summary>Regenerates the Seasons page card artwork snapshot.</summary>
+public sealed record SeasonCardArtworkRequested(bool Run = true) : DomainMessage(new Box(TargetQueue))
+{
+    public const string TargetQueue = "season-card-artwork-request";
+
+    public override BinaryData ToBinaryData()
+    {
+        return BinaryData.FromObjectAsJson(this, TvJsonContext.Default.SeasonCardArtworkRequested);
+    }
+}
+
 /// <param name="WithCovers">Seasons whose cards show a poster wall.</param>
 /// <param name="WithoutCovers">Seasons whose cards keep their default art.</param>
 public sealed record SeasonCardArtworkGenerated(
