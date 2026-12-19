@@ -22,7 +22,7 @@ public static class FeaturedArtworkGeneration
         DateTimeOffset now,
         CancellationToken token) =>
         coversGetter(season, token)
-            .Map(covers => new FeaturedArtwork(season, now, Sample(covers, random)))
+            .Map(covers => new FeaturedArtwork(season, now, CoverSampling.Sample(covers, MaxCovers, random)))
             .Bind(artwork => updater(artwork, token).Map(_ => artwork))
             .MapError(error => (FeaturedArtworkError)error)
             .Bind(artwork => domainPostman([AdminEvent(EventType.Completed,
@@ -32,13 +32,6 @@ public static class FeaturedArtworkGeneration
                 [AdminEvent(EventType.Error, new FeaturedArtworkFailed(season).AsEventPayload())], token)
             .WithOperationName(nameof(Generate))
             .WithLogProperty(Telemetry.SeriesSeasonTag, IdHelpers.GenerateAnimePartitionKey(season.Season, season.Year));
-
-    internal static ImmutableArray<string> Sample(ImmutableArray<string> covers, Random random)
-    {
-        var distinct = covers.Distinct(StringComparer.Ordinal).ToArray();
-        random.Shuffle(distinct);
-        return [..distinct.Take(MaxCovers)];
-    }
 
     private static SystemEvent AdminEvent(EventType type, EventPayload payload) =>
         new(TargetConsumer.Admin(), EventTarget.Both, type, payload);

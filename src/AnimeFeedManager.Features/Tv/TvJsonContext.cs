@@ -41,8 +41,13 @@ namespace AnimeFeedManager.Features.Tv;
 [EventPayloadSerializerContext(typeof(FeaturedArtworkGenerated))]
 [JsonSerializable(typeof(FeaturedArtworkFailed))]
 [EventPayloadSerializerContext(typeof(FeaturedArtworkFailed))]
+[JsonSerializable(typeof(SeasonCardArtworkGenerated))]
+[EventPayloadSerializerContext(typeof(SeasonCardArtworkGenerated))]
+[JsonSerializable(typeof(SeasonCardArtworkFailed))]
+[EventPayloadSerializerContext(typeof(SeasonCardArtworkFailed))]
 // Stored records
 [JsonSerializable(typeof(NyaaPoll))]
 [JsonSerializable(typeof(FeaturedArtwork))]
+[JsonSerializable(typeof(SeasonCardArtwork))]
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 internal partial class TvJsonContext : JsonSerializerContext;

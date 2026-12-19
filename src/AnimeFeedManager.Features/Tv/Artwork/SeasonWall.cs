@@ -14,16 +14,8 @@ public sealed record SeasonWall(ImmutableArray<Uri> Slots)
     public bool IsEmpty => Slots.IsEmpty;
 
     /// <summary>Cycles the covers into <see cref="SlotCount"/> slots resolved against the blob service root.</summary>
-    public static SeasonWall From(FeaturedArtwork artwork, Uri blobServiceUri)
-    {
-        if (artwork.Covers.IsEmpty)
-            return Empty;
-
-        return new SeasonWall([
-            ..Enumerable.Range(0, SlotCount)
-                .Select(slot => blobServiceUri.ResolveImagePath(artwork.Covers[slot % artwork.Covers.Length]))
-        ]);
-    }
+    public static SeasonWall From(FeaturedArtwork artwork, Uri blobServiceUri) =>
+        new(CoverSampling.Fill([..artwork.Covers.Select(blobServiceUri.ResolveImagePath)], SlotCount));
 }
 
 public static class SeasonWallQueries

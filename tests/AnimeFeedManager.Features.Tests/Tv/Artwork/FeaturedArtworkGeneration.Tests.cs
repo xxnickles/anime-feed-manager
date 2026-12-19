@@ -11,38 +11,6 @@ public class FeaturedArtworkGenerationTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 18, 12, 0, 0, TimeSpan.Zero);
 
-    #region Sample
-
-    [Fact]
-    public void Should_Return_Every_Distinct_Cover_When_Fewer_Than_Max()
-    {
-        var sample = FeaturedArtworkGeneration.Sample(["a.jpg", "b.jpg", "a.jpg", "c.jpg"], new Random(1));
-
-        Assert.Equal(["a.jpg", "b.jpg", "c.jpg"], sample.Order());
-    }
-
-    [Fact]
-    public void Should_Cap_At_Max_Distinct_Covers_When_Library_Has_More()
-    {
-        var covers = Covers(FeaturedArtworkGeneration.MaxCovers + 10);
-
-        var sample = FeaturedArtworkGeneration.Sample(covers, new Random(1));
-
-        Assert.Equal(FeaturedArtworkGeneration.MaxCovers, sample.Length);
-        Assert.Equal(sample.Length, sample.Distinct().Count());
-        Assert.All(sample, cover => Assert.Contains(cover, covers));
-    }
-
-    [Fact]
-    public void Should_Return_Empty_When_Library_Has_No_Covers()
-    {
-        var sample = FeaturedArtworkGeneration.Sample([], new Random(1));
-
-        Assert.Empty(sample);
-    }
-
-    #endregion
-
     #region Generate
 
     [Fact]
