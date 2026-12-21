@@ -5,7 +5,7 @@ public static class ResultExtensionMembers
 {
     extension<T, TError>(Result<T, TError> result)
     {
-        public bool IsFailure => !result.IsSuccess;
+        internal bool IsFailure => !result.IsSuccess;
 
         public Result<TTarget, TError> Map<TTarget>(Func<T, TTarget> mapper) =>
             result.IsSuccess
@@ -95,13 +95,6 @@ public static class ResultExtensionMembers
         {
             if (result.IsFailure)
                 action(result.ErrorValue!);
-            return result;
-        }
-
-        public async Task<Result<T, TError>> TapError(Func<TError, Task> action)
-        {
-            if (result.IsFailure)
-                await action(result.ErrorValue!);
             return result;
         }
 

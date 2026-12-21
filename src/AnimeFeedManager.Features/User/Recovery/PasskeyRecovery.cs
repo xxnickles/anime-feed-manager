@@ -149,7 +149,7 @@ public static class PasskeyRecovery
     private static Result<ValidStoredUser, Warning> ToRecoverableUser(StoredUser user) => user switch
     {
         ValidStoredUser valid => valid,
-        NotAStoredUser => Warning.Create("No account matches the recovery request")
+        NotAStoredUser => new Warning("No account matches the recovery request")
     };
 
     private static Task<Result<RecoveryLinkIssued, StorageError>> Issue(

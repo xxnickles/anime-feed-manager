@@ -69,7 +69,7 @@ public sealed class ResultActivityExtensionsTests : IDisposable
     {
         using var activity = StartActivity();
 
-        Result<int, DomainError>.Failure(Warning.Create("nothing to import")).MarkActivityErroredOnError();
+        Result<int, DomainError>.Failure(new Warning("nothing to import")).MarkActivityErroredOnError();
 
         AssertUnmarked(activity);
     }
@@ -90,7 +90,7 @@ public sealed class ResultActivityExtensionsTests : IDisposable
     {
         using var activity = StartActivity();
 
-        Result<int, DomainError>.Failure(new ValidationError.Form<string>([new ValidationResult("required", ["Email"])]))
+        Result<int, DomainError>.Failure(new ValidationError.Form("String", [new ValidationResult("required", ["Email"])]))
             .MarkActivityErroredOnError();
 
         AssertUnmarked(activity);

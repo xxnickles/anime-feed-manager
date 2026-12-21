@@ -49,12 +49,6 @@ public static class ResultTaskExtensionMembers
         public async Task<Result<T, TError>> Tap(Func<T, Task> action) =>
             await (await resultTask).Tap(action);
 
-        public async Task<Result<T, TError>> TapError(Action<TError> action) =>
-            (await resultTask).TapError(action);
-
-        public async Task<Result<T, TError>> TapError(Func<TError, Task> action) =>
-            await (await resultTask).TapError(action);
-
         public async Task Match(Action<T> onSuccess, Action<TError> onError) =>
             (await resultTask).Match(onSuccess, onError);
 
@@ -85,8 +79,6 @@ public static class ResultTaskExtensionMembers
         public async Task<Result<T, TError>> FlushLogs(ILogger logger) =>
             (await resultTask).FlushLogs(logger);
 
-        /// <summary>Unlike the sync form, returns the flushed result so it can still be aggregated.</summary>
-        public async Task<Result<T, TError>> Complete(ILogger logger) =>
-            (await resultTask).FlushLogs(logger);
+        public async Task Complete(ILogger logger) => (await resultTask).Complete(logger);
     }
 }

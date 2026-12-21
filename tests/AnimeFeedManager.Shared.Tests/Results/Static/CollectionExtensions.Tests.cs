@@ -2,16 +2,6 @@ namespace AnimeFeedManager.Shared.Tests.Results.Static;
 
 public class CollectionExtensionsTests
 {
-    [Fact]
-    public void Should_Preserve_IsFailure_Property()
-    {
-        var success = Result<int, DomainError>.Success(42);
-        var failure = Result<int, DomainError>.Failure(new TestError("Error"));
-
-        Assert.False(success.IsFailure);
-        Assert.True(failure.IsFailure);
-    }
-
     #region Collect Tests
 
     [Fact]

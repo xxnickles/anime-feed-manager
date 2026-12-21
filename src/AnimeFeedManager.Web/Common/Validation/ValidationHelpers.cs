@@ -12,7 +12,7 @@ internal static class ValidationHelpers
 
         return Validator.TryValidateObject(value, context, validationIssues, validateAllProperties: true)
             ? value
-            : new ValidationError.Form<T>(validationIssues);
+            : new ValidationError.Form(typeof(T).Name, validationIssues);
     }  
 
 }

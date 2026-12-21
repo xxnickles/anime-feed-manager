@@ -33,12 +33,10 @@ public closed record ValidationError(string Message) : DomainError(Message)
         };
     }
 
-    /// <summary>DataAnnotations failures on a posted form.</summary>
-    public abstract record Form(ICollection<ValidationResult> ValidationResults)
+    /// <summary>DataAnnotations failures on a posted form; <see cref="TypeName"/> is the validated model's type.</summary>
+    public sealed record Form(string TypeName, ICollection<ValidationResult> ValidationResults)
         : ValidationError("Form validation issues has been found")
     {
-        protected abstract string TypeName { get; }
-
         public override Action<ILogger> LogAction() => logger =>
         {
             var validationErrors = ValidationResults
@@ -64,10 +62,5 @@ public closed record ValidationError(string Message) : DomainError(Message)
                     errorMessage,
                     string.Join(", ", memberNames));
         };
-    }
-
-    public sealed record Form<T>(ICollection<ValidationResult> ValidationResults) : Form(ValidationResults)
-    {
-        protected override string TypeName => typeof(T).Name;
     }
 }

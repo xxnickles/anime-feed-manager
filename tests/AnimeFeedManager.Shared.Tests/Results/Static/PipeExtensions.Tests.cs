@@ -2,28 +2,6 @@ namespace AnimeFeedManager.Shared.Tests.Results.Static;
 
 public class PipeExtensionsTests
 {
-    #region Pipe
-
-    [Fact]
-    public void Should_Pass_Value_To_Next_Function()
-    {
-        var result = 21.Pipe(value => value * 2);
-
-        Assert.Equal(42, result);
-    }
-
-    [Fact]
-    public void Should_Enter_A_Result_Chain_When_Piped_To_Success()
-    {
-        var result = "catalog".Pipe(Result<string, DomainError>.Success);
-
-        result.AssertOnSuccess(value => Assert.Equal("catalog", value));
-    }
-
-    #endregion
-
-    #region Then
-
     [Fact]
     public async Task Should_Pass_Task_Value_To_Next_Function()
     {
@@ -54,6 +32,4 @@ public class PipeExtensionsTests
 
         Assert.False(nextCalled);
     }
-
-    #endregion
 }

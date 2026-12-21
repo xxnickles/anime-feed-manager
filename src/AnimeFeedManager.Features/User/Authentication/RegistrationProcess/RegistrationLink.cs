@@ -93,7 +93,7 @@ public static class RegistrationLink
 
     private static Result<Email, Warning> Unregistered(Email email, StoredUser user) => user switch
     {
-        ValidStoredUser => Warning.Create("The registration email already has an account"),
+        ValidStoredUser => new Warning("The registration email already has an account"),
         NotAStoredUser => email
     };
 

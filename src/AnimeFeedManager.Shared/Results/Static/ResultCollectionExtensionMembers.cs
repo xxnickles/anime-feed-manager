@@ -31,16 +31,8 @@ public static class ResultCollectionExtensionMembers
         public Result<TTarget, TError> CollectSuccesses<TTarget>(Func<IEnumerable<T>, TTarget> flattenFunc)
         {
             var successes = new List<T>();
-            var traceContext = TraceContext.Empty;
-
-            foreach (var result in results)
-            {
-                traceContext = traceContext.Merge(result.TraceContext);
-                if (result.IsSuccess)
-                    successes.Add(result.ResultValue!);
-                else
-                    traceContext = traceContext.AddLog(ErrorCases.AsDomainError(result.ErrorValue!).LogAction());
-            }
+            var traceContext = Fold(results, successes.Add,
+                (context, error) => context.AddLog(ErrorCases.AsDomainError(error).LogAction()));
 
             return Result<TTarget, TError>.Success(flattenFunc(successes), traceContext);
         }
@@ -53,23 +45,11 @@ public static class ResultCollectionExtensionMembers
             Func<IEnumerable<T>, TTarget> combine,
             Func<ImmutableArray<TError>, TFailure> allFailed)
         {
-            var values = new List<T>();
-            var errors = new List<TError>();
-            var traceContext = TraceContext.Empty;
-
-            foreach (var result in results)
-            {
-                traceContext = traceContext.Merge(result.TraceContext);
-                if (result.IsSuccess)
-                {
-                    values.Add(result.ResultValue!.Value);
-                    errors.AddRange(result.ResultValue!.Errors);
-                }
-                else
-                    errors.Add(result.ErrorValue!);
-            }
-
-            return Outcome(values, errors, combine, allFailed, traceContext);
+            var (bulks, failures, traceContext) = Split(results);
+            return Outcome(
+                bulks.ConvertAll(bulk => bulk.Value),
+                [.. bulks.SelectMany(bulk => bulk.Errors), .. failures],
+                combine, allFailed, traceContext);
         }
     }
 
@@ -78,18 +58,32 @@ public static class ResultCollectionExtensionMembers
     {
         var successes = new List<T>();
         var errors = new List<TError>();
-        var traceContext = TraceContext.Empty;
+        var traceContext = Fold(results, successes.Add, (context, error) =>
+        {
+            errors.Add(error);
+            return context;
+        });
 
+        return (successes, errors, traceContext);
+    }
+
+    /// <summary>Merges every item's trace context in order; a failure can stage onto the context at its position.</summary>
+    private static TraceContext Fold<T, TError>(
+        IEnumerable<Result<T, TError>> results,
+        Action<T> onSuccess,
+        Func<TraceContext, TError, TraceContext> onFailure)
+    {
+        var traceContext = TraceContext.Empty;
         foreach (var result in results)
         {
             traceContext = traceContext.Merge(result.TraceContext);
             if (result.IsSuccess)
-                successes.Add(result.ResultValue!);
+                onSuccess(result.ResultValue!);
             else
-                errors.Add(result.ErrorValue!);
+                traceContext = onFailure(traceContext, result.ErrorValue!);
         }
 
-        return (successes, errors, traceContext);
+        return traceContext;
     }
 
     private static Result<BulkResult<TTarget, TError>, TFailure> Outcome<T, TTarget, TError, TFailure>(
