@@ -4,11 +4,8 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace AnimeFeedManager.SourceGenerators.Validation;
 
-/// <summary>
-/// Generates extension methods for chaining Validation&lt;T&gt;.And() calls
-/// with flat tuple accumulation up to <see cref="MaxTupleSize"/> elements.
-/// Only emits code when compiling AnimeFeedManager.Shared to access internal members.
-/// </summary>
+/// <summary>Generates <c>Validation&lt;T&gt;.And</c> overloads that accumulate into flat tuples of up to <see cref="MaxTupleSize"/> elements.</summary>
+// Emits only into AnimeFeedManager.Shared: the overloads read Validation's internal members; each read is guarded by IsSuccess.
 [Generator]
 public class ValidationAndExtensionsGenerator : IIncrementalGenerator
 {
@@ -83,10 +80,10 @@ public class ValidationAndExtensionsGenerator : IIncrementalGenerator
         sb.AppendLine("        public Validation<(T, T2)> And<T2>(Validation<T2> other) =>");
         sb.AppendLine("            (validation.IsSuccess, other.IsSuccess) switch");
         sb.AppendLine("            {");
-        sb.AppendLine("                (true, true) => Validation<(T, T2)>.Valid((validation.ValidValue, other.ValidValue)),");
-        sb.AppendLine("                (false, false) => Validation<(T, T2)>.Invalid(validation.ErrorValue.Append(other.ErrorValue)),");
-        sb.AppendLine("                (false, _) => Validation<(T, T2)>.Invalid(validation.ErrorValue),");
-        sb.AppendLine("                (_, false) => Validation<(T, T2)>.Invalid(other.ErrorValue)");
+        sb.AppendLine("                (true, true) => Validation<(T, T2)>.Valid((validation.ValidValue!, other.ValidValue!)),");
+        sb.AppendLine("                (false, false) => Validation<(T, T2)>.Invalid(validation.ErrorValue!.Append(other.ErrorValue!)),");
+        sb.AppendLine("                (false, _) => Validation<(T, T2)>.Invalid(validation.ErrorValue!),");
+        sb.AppendLine("                (_, false) => Validation<(T, T2)>.Invalid(other.ErrorValue!)");
         sb.AppendLine("            };");
         sb.AppendLine("    }");
         sb.AppendLine();
@@ -114,17 +111,17 @@ public class ValidationAndExtensionsGenerator : IIncrementalGenerator
         sb.AppendLine("            {");
 
         // (true, true) case - build result tuple
-        var validTupleItems = BuildTupleItems(inputTupleSize, "validation.ValidValue");
-        sb.AppendLine($"                (true, true) => Validation<({resultTypeParams})>.Valid(({validTupleItems}, other.ValidValue)),");
+        var validTupleItems = BuildTupleItems(inputTupleSize, "validation.ValidValue!");
+        sb.AppendLine($"                (true, true) => Validation<({resultTypeParams})>.Valid(({validTupleItems}, other.ValidValue!)),");
 
         // (false, false) case - accumulate errors
-        sb.AppendLine($"                (false, false) => Validation<({resultTypeParams})>.Invalid(validation.ErrorValue.Append(other.ErrorValue)),");
+        sb.AppendLine($"                (false, false) => Validation<({resultTypeParams})>.Invalid(validation.ErrorValue!.Append(other.ErrorValue!)),");
 
         // (false, _) case
-        sb.AppendLine($"                (false, _) => Validation<({resultTypeParams})>.Invalid(validation.ErrorValue),");
+        sb.AppendLine($"                (false, _) => Validation<({resultTypeParams})>.Invalid(validation.ErrorValue!),");
 
         // (_, false) case
-        sb.AppendLine($"                (_, false) => Validation<({resultTypeParams})>.Invalid(other.ErrorValue)");
+        sb.AppendLine($"                (_, false) => Validation<({resultTypeParams})>.Invalid(other.ErrorValue!)");
 
         sb.AppendLine("            };");
         sb.AppendLine("    }");
