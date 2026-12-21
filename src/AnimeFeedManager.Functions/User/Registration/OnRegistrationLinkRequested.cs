@@ -49,7 +49,7 @@ public class OnRegistrationLinkRequested
                 _tableClientFactory.TableStorageRegistrationLinkSaver(),
                 DateTimeOffset.UtcNow,
                 cancellationToken)
-            .MapError(error => (RegistrationEmailError)error)
+            .MapError(RegistrationEmailError.Widen)
             .Bind(issued => SendLink(issued, cancellationToken))
             .MarkActivityErroredOnError()
             .AddLogOnSuccess(issued => logger => logger.LogInformation(
@@ -68,6 +68,6 @@ public class OnRegistrationLinkRequested
                     _webAppHost.Absolute($"register?token={issued.Token.Encode()}"),
                     (int)RegistrationLink.LinkLifetime.TotalMinutes),
                 cancellationToken)
-            .MapError(error => (RegistrationEmailError)error)
+            .MapError(RegistrationEmailError.Widen)
             .Map(_ => issued);
 }

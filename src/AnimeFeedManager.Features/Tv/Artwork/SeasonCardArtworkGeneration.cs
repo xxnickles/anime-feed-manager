@@ -28,7 +28,7 @@ public static class SeasonCardArtworkGeneration
                     CoverSampling.Sample(read.Covers, CoversPerSeason, random)))
             ]))
             .Bind(artwork => updater(artwork, token).Map(_ => artwork))
-            .MapError(error => (SeasonCardArtworkError)error)
+            .MapError(SeasonCardArtworkError.Widen)
             .Bind(artwork => domainPostman([AdminEvent(EventType.Completed, Generated(artwork).AsEventPayload())], token)
                 .Map(_ => artwork))
             .SendOnError(domainPostman,

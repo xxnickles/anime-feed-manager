@@ -13,7 +13,7 @@ public static class SeasonQueries
     public static Task<Result<SeriesSeason, LatestSeasonError>> GetLatestSeason(LatestSeasonGetter seasonGetter,
         CancellationToken cancellationToken) =>
         seasonGetter(cancellationToken)
-            .MapError(error => (LatestSeasonError)error)
+            .MapError(LatestSeasonError.Widen)
             .Bind(stored => stored.AsFeaturedSeason())
             .Bind(AsSeriesSeason);
 

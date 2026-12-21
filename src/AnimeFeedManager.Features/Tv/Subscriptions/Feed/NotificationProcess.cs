@@ -16,7 +16,7 @@ public static class NotificationProcess
         CancellationToken token)
     {
         return UpdateUserSubscription(updateNotification, updater, token)
-            .MapError(error => (NotificationProcessError)error)
+            .MapError(NotificationProcessError.Widen)
             .Map(_ => ToUserNotificationResult(updateNotification))
             .Bind(results => SendNotifications(domainPostman, results))
             .Summarize();

@@ -23,7 +23,7 @@ public static class AccountSearch
         CancellationToken cancellationToken) =>
         ParseEmail(email)
             .AsResult()
-            .MapError(error => (AccountSearchError)error)
+            .MapError(AccountSearchError.Widen)
             .WithOperationName(nameof(ByEmail))
             .Bind(validEmail => userGetter(validEmail, cancellationToken))
             .Bind(user => Summarize(user, passkeysGetter, cancellationToken));
@@ -34,7 +34,7 @@ public static class AccountSearch
         UserPasskeysGetter passkeysGetter,
         CancellationToken cancellationToken) =>
         userGetter(userId, cancellationToken)
-            .MapError(error => (AccountSearchError)error)
+            .MapError(AccountSearchError.Widen)
             .WithOperationName(nameof(ById))
             .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
             .Bind(user => Summarize(user, passkeysGetter, cancellationToken));

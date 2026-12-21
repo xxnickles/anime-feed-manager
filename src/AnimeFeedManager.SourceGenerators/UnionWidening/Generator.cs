@@ -180,8 +180,9 @@ public class UnionWideningGenerator : IIncrementalGenerator
             sb.AppendLine();
         }
 
+        // Public overloads, not explicit implementations: call sites widen with `.MapError(Union.Widen)`.
         foreach (var family in families)
-            sb.AppendLine($"    static {name} {WidensFrom}<{name}, {family}>.Widen({family} error) => error;");
+            sb.AppendLine($"    public static {name} Widen({family} error) => error;");
 
         sb.AppendLine("}");
         return sb.ToString();

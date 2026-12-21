@@ -42,7 +42,7 @@ internal static class InterestedHandlers
     {
         using var activity = Source.StartActivity(TvTelemetry.ToggleInterestedSpan);
         return await Validate(viewModel)
-            .MapError(error => (ToggleInterestedError)error)
+            .MapError(ToggleInterestedError.Widen)
             .Bind(model => Data.GetSeriesForUser(context, model.SeriesId,
                     clientFactory.TableStorageTvLibrarySeries, publicBlobUri, cancellationToken))
             .Bind(data => InterestedSeries.VerifyStorage(

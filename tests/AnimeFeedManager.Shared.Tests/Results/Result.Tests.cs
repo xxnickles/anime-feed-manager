@@ -3,8 +3,8 @@ namespace AnimeFeedManager.Shared.Tests.Results;
 public union LookupError(TestError, OtherTestError)
     : IWidensFrom<LookupError, TestError>, IWidensFrom<LookupError, OtherTestError>
 {
-    static LookupError IWidensFrom<LookupError, TestError>.Widen(TestError error) => error;
-    static LookupError IWidensFrom<LookupError, OtherTestError>.Widen(OtherTestError error) => error;
+    public static LookupError Widen(TestError error) => error;
+    public static LookupError Widen(OtherTestError error) => error;
 }
 
 public union CatalogLookupError(LookupError, Static.MissingEntry);
@@ -57,7 +57,7 @@ public class ResultTests
     public void Should_Match_Leaf_Case_When_Error_Is_Widened_Into_A_Path_Union()
     {
         var result = Result<int, TestError>.Failure(new TestError("gone"))
-            .MapError(error => (LookupError)error);
+            .MapError(LookupError.Widen);
 
         var description = result switch
         {

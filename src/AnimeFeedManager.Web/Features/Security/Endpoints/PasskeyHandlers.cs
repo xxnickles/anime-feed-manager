@@ -74,7 +74,7 @@ internal static class PasskeyHandlers
     private static Task<Result<(PasskeySession Session, ImmutableArray<StoredPasskey> Passkeys), PasskeysError>> ListFor(
         PasskeySession session, ITableClientFactory tableClientFactory, CancellationToken cancellationToken) =>
         UserPasskeys.List(session.UserId, tableClientFactory.TableStorageUserPasskeysGetter(), cancellationToken)
-            .MapError(error => (PasskeysError)error)
+            .MapError(PasskeysError.Widen)
             .Map(passkeys => (session, passkeys));
 
     private static RenderFragment RemovalToast(PasskeyRemoval removal) =>

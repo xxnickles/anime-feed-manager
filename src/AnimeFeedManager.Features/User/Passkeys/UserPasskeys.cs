@@ -63,7 +63,7 @@ public static class UserPasskeys
         PasskeyRemover remover,
         CancellationToken cancellationToken) =>
         ParseSelection(selectedIds)
-            .MapError(error => (PasskeyRemovalError)error)
+            .MapError(PasskeyRemovalError.Widen)
             .WithOperationName(nameof(Remove))
             .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
             .Bind(selected => getter(userId, cancellationToken)
@@ -82,7 +82,7 @@ public static class UserPasskeys
         CredentialId.Parse(credentialId)
             .And(ParseName(name))
             .AsResult()
-            .MapError(error => (PasskeyRenameError)(ValidationError)error)
+            .MapError(PasskeyRenameError.Widen)
             .WithOperationName(nameof(Rename))
             .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
             .Bind(parsed => renamer(userId, parsed.Item1, parsed.Item2, cancellationToken));

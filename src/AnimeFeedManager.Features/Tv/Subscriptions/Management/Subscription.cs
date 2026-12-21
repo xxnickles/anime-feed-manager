@@ -13,7 +13,7 @@ public static class Subscription
         TvSubscriptionGetter subscriptionGetterGetter,
         CancellationToken token) =>
         subscriptionGetterGetter(user.UserId, seriesId, token)
-            .MapError(error => (SubscriptionError)error)
+            .MapError(SubscriptionError.Widen)
             .WithOperationName(nameof(VerifyStorage))
             .WithLogProperties([
                 new KeyValuePair<string, object>(Telemetry.SeriesIdTag, seriesId),

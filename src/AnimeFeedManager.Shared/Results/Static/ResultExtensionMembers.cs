@@ -17,7 +17,7 @@ public static class ResultExtensionMembers
                 ? Result<TTarget, TError>.Success(await mapper(result.ResultValue!), result.TraceContext)
                 : Result<TTarget, TError>.Failure(result.ErrorValue!, result.TraceContext);
 
-        /// <summary>Changes the error type; a chain enters its union with <c>MapError(e => (PathError)e)</c>.</summary>
+        /// <summary>Changes the error type; a chain enters its union with <c>MapError(PathError.Widen)</c>.</summary>
         public Result<T, TNew> MapError<TNew>(Func<TError, TNew> mapper) =>
             result.IsSuccess
                 ? Result<T, TNew>.Success(result.ResultValue!, result.TraceContext)

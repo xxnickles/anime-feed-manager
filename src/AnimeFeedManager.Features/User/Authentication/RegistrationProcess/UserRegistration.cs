@@ -53,7 +53,7 @@ public static class UserRegistration
         CancellationToken cancellationToken) =>
         indexAdder(registration.Email, registration.UserId, cancellationToken)
             .Map(_ => registration)
-            .MapError(error => (RegistrationError)error)
+            .MapError(RegistrationError.Widen)
             .BindOnErrorWhen(
                 _ => TakeOverStaleClaim(registration, indexReplacer, userGetter, cancellationToken),
                 error => error.Value is StorageError.AlreadyExists);
@@ -73,7 +73,7 @@ public static class UserRegistration
         ExistentUserGetterByEmail userGetter,
         CancellationToken cancellationToken) =>
         userGetter(registration.Email, cancellationToken)
-            .MapError(error => (RegistrationError)error)
+            .MapError(RegistrationError.Widen)
             .Bind(user => NotRegistered(user, registration));
 
     private static Result<NewRegistration, AuthError> NotRegistered(StoredUser user, NewRegistration registration) =>

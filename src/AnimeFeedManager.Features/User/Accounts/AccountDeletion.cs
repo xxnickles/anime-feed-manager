@@ -28,7 +28,7 @@ public static class AccountDeletion
         UserRowRemover remover,
         CancellationToken cancellationToken) =>
         userGetter(userId, cancellationToken)
-            .MapError(error => (AccountDeletionError)error)
+            .MapError(AccountDeletionError.Widen)
             .WithOperationName(nameof(Delete))
             .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
             .Bind(Removable)
@@ -45,7 +45,7 @@ public static class AccountDeletion
         CancellationToken cancellationToken) =>
         ParseMessage(message)
             .AsResult()
-            .MapError(error => (AccountPurgeError)error)
+            .MapError(AccountPurgeError.Widen)
             .WithOperationName(nameof(Purge))
             .WithLogProperty(Telemetry.UserIdTag, message.UserId)
             .Bind(account => partitionPurger(account.UserId, cancellationToken).Map(_ => account))

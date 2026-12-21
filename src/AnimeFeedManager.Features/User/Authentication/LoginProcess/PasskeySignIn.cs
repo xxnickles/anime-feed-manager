@@ -23,7 +23,7 @@ public static class PasskeySignIn
         PasskeyUseRecorder recorder,
         CancellationToken cancellationToken) =>
         userGetter(use.UserId, cancellationToken)
-            .MapError(error => (SignInError)error)
+            .MapError(SignInError.Widen)
             .WithOperationName(nameof(Complete))
             .WithLogProperty(Telemetry.UserIdTag, use.UserId.ToString())
             .Bind(user => AsSignedIn(user, use.CredentialId))

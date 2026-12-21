@@ -24,7 +24,7 @@ public static class AdminRole
         DomainCollectionSender sender,
         CancellationToken cancellationToken) =>
         NotSelf(actorId, targetId)
-            .MapError(error => (RoleChangeError)error)
+            .MapError(RoleChangeError.Widen)
             .WithOperationName(nameof(Change))
             .WithLogProperty(Telemetry.UserIdTag, targetId.ToString())
             .Bind(id => userGetter(id, cancellationToken))
@@ -64,7 +64,7 @@ public static class AdminRole
         DomainCollectionSender sender,
         CancellationToken cancellationToken) =>
         updater(user.Email, user.UserId, role, cancellationToken)
-            .MapError(error => (RoleChangeError)error)
+            .MapError(RoleChangeError.Widen)
             .Map(_ => user with { Role = role })
             .BindWhen(
                 updated => sender([new AdminRoleGranted(updated.UserId, updated.Email)], cancellationToken).Map(_ => updated),

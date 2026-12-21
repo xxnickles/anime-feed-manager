@@ -20,7 +20,7 @@ internal static class SeasonAdminHandlers
     {
         using var activity = Source.StartActivity(AdminTelemetry.SetFeaturedSeasonSpan);
         return await Validate(viewModel)
-            .MapError(error => (AdminCommandError)error)
+            .MapError(AdminCommandError.Widen)
             .Bind(vm => vm.Season.ParseAsSeriesSeason())
             .Map(season => season with {IsLatest = true})
             .Bind(season => domainPostman.SendMessages([new SeasonUpdated(season)], cancellationToken))
