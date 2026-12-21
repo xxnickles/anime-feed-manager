@@ -33,7 +33,7 @@ public static class RegistrationLink
         CancellationToken cancellationToken) =>
         ParseEmail(email)
             .AsResult()
-            .MapError(error => (RequestRegistrationLinkError)error)
+            .MapError(RequestRegistrationLinkError.Widen)
             .WithOperationName(nameof(RequestLink))
             .Bind(validEmail => Permitted(validEmail, permit))
             .Bind(validEmail => sender([new RegistrationLinkRequested(validEmail)], cancellationToken));
@@ -47,7 +47,7 @@ public static class RegistrationLink
         CancellationToken cancellationToken) =>
         ParseEmail(email)
             .AsResult()
-            .MapError(error => (IssueRegistrationLinkError)error)
+            .MapError(IssueRegistrationLinkError.Widen)
             .WithOperationName(nameof(IssueLink))
             .Bind(validEmail => userGetter(validEmail, cancellationToken)
                 .Map(user => (Email: validEmail, User: user)))
@@ -62,7 +62,7 @@ public static class RegistrationLink
         CancellationToken cancellationToken) =>
         EmailLinkToken.Parse(token)
             .AsResult()
-            .MapError(_ => (RegistrationError)(AuthError)new AuthError.EmailLinkInvalid())
+            .MapError(_ => RegistrationError.Widen(new AuthError.EmailLinkInvalid()))
             .WithOperationName(nameof(Inspect))
             .Bind(parsed => getter(parsed.Hash, cancellationToken)
                 .Map(link => (Hash: parsed.Hash, Link: link)))
@@ -93,7 +93,7 @@ public static class RegistrationLink
 
     private static Result<Email, Warning> Unregistered(Email email, StoredUser user) => user switch
     {
-        ValidStoredUser => Warning.Create("The registration email already has an account"),
+        ValidStoredUser => new Warning("The registration email already has an account"),
         NotAStoredUser => email
     };
 

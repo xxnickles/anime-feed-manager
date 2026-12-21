@@ -48,7 +48,7 @@ internal static class AccountAdminHandlers
                 tableClientFactory.TableStorageExistentUserGetterByEmail(),
                 tableClientFactory.TableStorageUserPasskeysGetter(),
                 cancellationToken)
-            .MapError(error => (AccountActionError)error)
+            .MapError(AccountActionError.Widen)
             .MarkActivityErroredOnError()
             .FlushLogs(logger)
             .MatchToValue(
@@ -143,7 +143,7 @@ internal static class AccountAdminHandlers
     private static Result<NoEmptyString, AccountActionError> ParseUserId(string userId) =>
         userId.ParseAsNonEmpty()
             .AsResult()
-            .MapError(error => (AccountActionError)(ValidationError)error);
+            .MapError(AccountActionError.Widen);
 
     // HX-Redirect, not HX-Location: htmx follows HX-Location without HX-Boosted, so the page would render as a
     // shell-less Partial fragment.

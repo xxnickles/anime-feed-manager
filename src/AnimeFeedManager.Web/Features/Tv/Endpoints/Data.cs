@@ -24,7 +24,7 @@ internal static class Data
         Uri publicBlobUri,
         CancellationToken token) =>
         CurrentUser(context)
-            .MapError(error => (SeriesForUserError)error)
+            .MapError(SeriesForUserError.Widen)
             .Bind(user => IdHelpers.SeriesSeasonFromId(seriesId).Map(season => (User: user, Season: season)))
             .Bind(data => seriesGetter(seriesId, data.Season, publicBlobUri, token)
                     .Map(series => (data.User, Series: series)));

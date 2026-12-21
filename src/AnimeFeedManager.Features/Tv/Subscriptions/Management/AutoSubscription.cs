@@ -31,7 +31,7 @@ public static class AutoSubscription
         CancellationToken token) => seriesGetter(seriesId, token)
         .Map(series =>
             new AutoSubscriptionProcess(seriesId, series.Select(s => Subscribe(s, feedTitle)).ToImmutableArray()))
-        .MapError(error => (AutoSubscriptionError)error);
+        .MapError(AutoSubscriptionError.Widen);
 
     extension(Task<Result<AutoSubscriptionProcess, AutoSubscriptionError>> process)
     {

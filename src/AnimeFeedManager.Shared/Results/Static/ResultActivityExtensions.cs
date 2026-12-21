@@ -4,7 +4,7 @@ namespace AnimeFeedManager.Shared.Results.Static;
 
 public static class ResultActivityExtensions
 {
-    extension<T, TError>(Result<T, TError> result)
+    extension<T, TError>(Result<T, TError> result) where TError : IDomainErrorSource
     {
         /// <summary>
         /// On failure, marks <see cref="Activity.Current"/> errored and tags the error type; client-input errors
@@ -13,7 +13,7 @@ public static class ResultActivityExtensions
         public Result<T, TError> MarkActivityErroredOnError() =>
             result.TapError(caseError =>
             {
-                var error = ErrorCases.AsDomainError(caseError);
+                var error = caseError.AsDomainError();
                 if (Activity.Current is not { } activity || !IsSpanError(error))
                     return;
 
@@ -23,7 +23,7 @@ public static class ResultActivityExtensions
             });
     }
 
-    extension<T, TError>(Task<Result<T, TError>> resultTask)
+    extension<T, TError>(Task<Result<T, TError>> resultTask) where TError : IDomainErrorSource
     {
         public async Task<Result<T, TError>> MarkActivityErroredOnError() =>
             (await resultTask).MarkActivityErroredOnError();

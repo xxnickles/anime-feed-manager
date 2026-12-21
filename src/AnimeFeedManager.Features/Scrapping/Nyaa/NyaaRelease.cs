@@ -25,11 +25,11 @@ public static partial class NyaaReleaseTitle
     public static Result<NyaaRelease, Warning> Parse(string title)
     {
         if (BatchMarker().IsMatch(title))
-            return Warning.Create($"Skipping nyaa release {title}: batch");
+            return new Warning($"Skipping nyaa release {title}: batch");
 
         var match = Release().Match(title.Trim());
         if (!match.Success)
-            return Warning.Create($"Skipping nyaa release {title}: no [Group] prefix or episode number");
+            return new Warning($"Skipping nyaa release {title}: no [Group] prefix or episode number");
 
         var tags = match.Groups["tags"].Value;
         var version = match.Groups["version"].Success ? int.Parse(match.Groups["version"].Value) : 1;

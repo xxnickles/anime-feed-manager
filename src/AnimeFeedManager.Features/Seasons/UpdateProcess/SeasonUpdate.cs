@@ -11,7 +11,7 @@ public static class SeasonUpdate
         CancellationToken token) =>
         seasonGetter(season, token)
             .Map(read => new SeasonCheck(season, read))
-            .MapError(error => (SeasonUpdateError)error);
+            .MapError(SeasonUpdateError.Widen);
 
     extension(Task<Result<SeasonCheck, SeasonUpdateError>> check)
     {

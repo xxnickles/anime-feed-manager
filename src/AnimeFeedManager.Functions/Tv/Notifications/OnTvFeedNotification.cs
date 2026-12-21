@@ -47,7 +47,7 @@ public class OnTvFeedNotification
                 NotificationEmailText.Render,
                 notification.ToEmailModel(),
                 cancellationToken)
-            .MapError(error => (FeedNotificationError)error)
+            .MapError(FeedNotificationError.Widen)
             .Bind(_ => NotificationProcess.UpdateUserSubscriptions(notification,
                 _tableClientFactory.TableStorageTvSubscriptionsUpdater,
                 _domainPostman.SendMessages,

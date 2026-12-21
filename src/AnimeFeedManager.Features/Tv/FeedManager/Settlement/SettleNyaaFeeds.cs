@@ -22,7 +22,7 @@ public static class SettleNyaaFeeds
         DomainCollectionSender domainPostman,
         CancellationToken token) =>
         CompleteFeeds(clientFactory, token)
-            .MapError(error => (SettlementError)error)
+            .MapError(SettlementError.Widen)
             .Bind(stamped => RetireFeeds(clientFactory, domainPostman, DateTimeOffset.UtcNow, token)
                 .Map(retired => new FeedsSettled(stamped, retired)))
             .WithOperationName(nameof(Run));
@@ -46,7 +46,7 @@ public static class SettleNyaaFeeds
         DateTimeOffset now,
         CancellationToken token) =>
         clientFactory.TableStorageTrackedNyaaBindings(token)
-            .MapError(error => (SettlementError)error)
+            .MapError(SettlementError.Widen)
             .Map(tracked => ToRetire(tracked, now))
             .BindWhen(
                 due => domainPostman([.. due.Select(binding => new NyaaFeedCompleted(binding.RowKey ?? string.Empty))], token)
@@ -72,7 +72,7 @@ public static class SettleNyaaFeeds
     /// <summary>Counts the series settled; failures are logged without failing the step, even when all fail.</summary>
     private static async Task<Result<int, TError>> Each<TError>(
         ImmutableArray<NyaaBindingStorage> bindings,
-        Func<NyaaBindingStorage, Task<Result<bool, TError>>> settle) =>
+        Func<NyaaBindingStorage, Task<Result<bool, TError>>> settle) where TError : IDomainErrorSource =>
         (await Task.WhenAll(bindings.Select(settle)))
         .CollectSuccesses(settled => settled.Count(done => done));
 

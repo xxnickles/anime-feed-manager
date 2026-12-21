@@ -53,7 +53,7 @@ internal static class SecurityHandlers
     {
         using var activity = Source.StartActivity(SecurityTelemetry.LoginSpan);
         return await PasskeyCeremony.Assert(httpContext, viewModel.Credential)
-            .MapError(error => (SignInError)error)
+            .MapError(SignInError.Widen)
             .Bind(use => PasskeySignIn.Complete(
                 use,
                 DateTimeOffset.UtcNow,
@@ -134,7 +134,7 @@ internal static class SecurityHandlers
     {
         using var activity = Source.StartActivity(SecurityTelemetry.RegisterSpan);
         return await PasskeyCeremony.Attest(httpContext, viewModel.Credential)
-            .MapError(error => (RegistrationError)error)
+            .MapError(RegistrationError.Widen)
             .Bind(attested => RegistrationLink.Redeem(
                     viewModel.Token,
                     new NewRegistration(attested.Email, attested.UserId),
@@ -218,7 +218,7 @@ internal static class SecurityHandlers
     {
         using var activity = Source.StartActivity(SecurityTelemetry.RecoveryConfirmSpan);
         return await PasskeyCeremony.Attest(httpContext, viewModel.Credential)
-            .MapError(error => (RecoveryLinkError)error)
+            .MapError(RecoveryLinkError.Widen)
             .Bind(attested => PasskeyRecovery.Confirm(
                 viewModel.Token,
                 attested.UserId,

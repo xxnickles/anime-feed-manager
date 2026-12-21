@@ -49,7 +49,7 @@ public class OnPasskeyRecoveryRequested
                 _tableClientFactory.TableStorageRecoveryLinkSaver(),
                 DateTimeOffset.UtcNow,
                 cancellationToken)
-            .MapError(error => (RecoveryEmailError)error)
+            .MapError(RecoveryEmailError.Widen)
             .Bind(issued => SendLink(issued, cancellationToken))
             .MarkActivityErroredOnError()
             .AddLogOnSuccess(issued => logger => logger.LogInformation(
@@ -68,6 +68,6 @@ public class OnPasskeyRecoveryRequested
                     _webAppHost.Absolute($"recover?token={issued.Token.Encode()}"),
                     (int)PasskeyRecovery.LinkLifetime.TotalMinutes),
                 cancellationToken)
-            .MapError(error => (RecoveryEmailError)error)
+            .MapError(RecoveryEmailError.Widen)
             .Map(_ => issued);
 }

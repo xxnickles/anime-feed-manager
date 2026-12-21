@@ -14,6 +14,8 @@ public class UnionWideningGenerator : IIncrementalGenerator
     private const string AttributeNamespace = "AnimeFeedManager.Shared.Results";
     private const string AttributeName = "WidensAttribute";
     private const string IUnion = "System.Runtime.CompilerServices.IUnion";
+    private const string DomainError = "AnimeFeedManager.Shared.Results.DomainError";
+    private const string ErrorSource = "AnimeFeedManager.Shared.Results.IDomainErrorSource";
 
     private static readonly DiagnosticDescriptor NotAUnion = Error("WID001", "Consumed type is not a union",
         "'{0}' cannot widen from '{1}': it is not a union");
@@ -39,8 +41,11 @@ public class UnionWideningGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor TargetNotAUnion = Error("WID008", "[Widens] target is not a union",
         "'{0}' is not a union; [Widens] applies to union declarations only");
 
+    private static readonly DiagnosticDescriptor NotAnErrorSource = Error("WID009", "Case is not an error source",
+        "'{0}' cannot widen its case '{1}': it is not a DomainError or a union implementing IDomainErrorSource");
+
     private static readonly ImmutableDictionary<string, DiagnosticDescriptor> Descriptors =
-        new[] { NotAUnion, NotASubset, AlreadyACase, Unsupported, NotPartial, DuplicateAttribute, ListedTwice, TargetNotAUnion }
+        new[] { NotAUnion, NotASubset, AlreadyACase, Unsupported, NotPartial, DuplicateAttribute, ListedTwice, TargetNotAUnion, NotAnErrorSource }
             .ToImmutableDictionary(d => d.Id);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -84,6 +89,9 @@ public class UnionWideningGenerator : IIncrementalGenerator
         var diagnostics = new List<DiagnosticInfo>();
         var listed = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
         var violatesConstraint = false;
+
+        foreach (var errorCase in cases.Where(c => !IsErrorSource(c)))
+            diagnostics.Add(Diag(NotAnErrorSource, unionLocation, self.Name, errorCase.Name));
 
         foreach (var source in widens[0].AttributeClass!.TypeArguments)
         {
@@ -129,6 +137,11 @@ public class UnionWideningGenerator : IIncrementalGenerator
                 ImmutableArray<DiagnosticInfo>.Empty);
     }
 
+    // A [Widens] case gains IDomainErrorSource from this generator, which its own semantic model can't see.
+    private static bool IsErrorSource(ITypeSymbol type) =>
+        type.AllInterfaces.Any(i => i.ToDisplayString() == ErrorSource)
+        || type.GetAttributes().Any(IsWidens);
+
     private static bool IsWidens(AttributeData attribute) =>
         attribute.AttributeClass is { Name: AttributeName } attributeClass
         && attributeClass.ContainingNamespace.ToDisplayString() == AttributeNamespace;
@@ -165,9 +178,15 @@ public class UnionWideningGenerator : IIncrementalGenerator
         }
 
         sb.AppendLine($"partial union {name}");
-        for (var i = 0; i < families.Count; i++)
-            sb.AppendLine($"    {(i == 0 ? ":" : ",")} {WidensFrom}<{name}, {families[i]}>");
+        sb.AppendLine($"    : global::{ErrorSource}");
+        foreach (var family in families)
+            sb.AppendLine($"    , {WidensFrom}<{name}, {family}>");
         sb.AppendLine("{");
+        sb.AppendLine($"    global::{DomainError} global::{ErrorSource}.AsDomainError() =>");
+        sb.AppendLine($"        Value is global::{ErrorSource} source");
+        sb.AppendLine("            ? source.AsDomainError()");
+        sb.AppendLine($"            : throw new global::System.InvalidOperationException(\"default({name}) holds no error\");");
+        sb.AppendLine();
 
         // The compiler converts a case into its union; a consumed union needs a user-defined conversion.
         foreach (var (union, unionCases) in consumed)
@@ -180,8 +199,9 @@ public class UnionWideningGenerator : IIncrementalGenerator
             sb.AppendLine();
         }
 
+        // Public overloads, not explicit implementations: call sites widen with `.MapError(Union.Widen)`.
         foreach (var family in families)
-            sb.AppendLine($"    static {name} {WidensFrom}<{name}, {family}>.Widen({family} error) => error;");
+            sb.AppendLine($"    public static {name} Widen({family} error) => error;");
 
         sb.AppendLine("}");
         return sb.ToString();

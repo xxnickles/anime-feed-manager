@@ -19,7 +19,7 @@ public static class TvLibraryScrapper
         StoredSeriesGetter storedSeriesGetter
     ) => (season, token) => {
         return ResolveSeason(season, latestSeasonGetter, token)
-            .MapError(error => (TvScrapError)error)
+            .MapError(TvScrapError.Widen)
             .Bind(resolved => AnimeScheduleTvScrapper.ScrapSeries(animeScheduleClient, resolved, token))
             .AddDataFromStorage(storedSeriesGetter, token);
     };

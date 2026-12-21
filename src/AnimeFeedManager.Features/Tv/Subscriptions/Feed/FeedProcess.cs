@@ -17,7 +17,7 @@ public static class FeedProcess
         DomainCollectionSender domainPostman,
         CancellationToken cancellationToken = default) =>
         tvUserActiveSubscriptions(dailyFeed.Select(feed => feed.Title), cancellationToken)
-            .MapError(error => (FeedProcessError)error)
+            .MapError(FeedProcessError.Widen)
             .Map(users => Notifications(dailyFeed, users))
             .Bind(notifications => domainPostman(notifications, cancellationToken)
                 .Map(_ => new FeedProcessSummary(notifications.Length)));

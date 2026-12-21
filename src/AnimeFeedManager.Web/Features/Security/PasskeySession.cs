@@ -17,7 +17,7 @@ internal static class PasskeySessions
         {
             AuthenticatedUser user => context.User.GetSessionCredential()
                 .AsResult()
-                .MapError(error => (PasskeysError)error)
+                .MapError(PasskeysError.Widen)
                 .Map(credential => new PasskeySession(user.UserId, user.Email, credential)),
             Anonymous => (PasskeysError)new UserIsAnonymous()
         };

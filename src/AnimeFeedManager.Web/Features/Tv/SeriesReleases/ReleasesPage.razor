@@ -105,7 +105,7 @@ else if (_error is not null)
             .Bind(listing => listing.Series
                 .ForViewer(user, TableClientFactory.TableStorageTvSubscription, CancellationToken.None)
                 .BindOnErrorWhen(_ => listing.Series.ForAnonymous(), _ => true)
-                .MapError(error => (StorageRequestError) error)
+                .MapError(StorageRequestError.Widen)
                 .Map(viewer => (Listing: listing, Viewer: viewer)))
             .MarkActivityErroredOnError()
             .FlushLogs(Logger)

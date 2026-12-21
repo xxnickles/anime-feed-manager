@@ -15,6 +15,6 @@ public static class FeaturedArtworkRequest
         DomainCollectionSender domainPostman,
         CancellationToken token) =>
         SeasonQueries.GetLatestSeason(seasonGetter, token)
-            .MapError(error => (FeaturedArtworkRequestError)error)
+            .MapError(FeaturedArtworkRequestError.Widen)
             .Bind(season => domainPostman([new FeaturedArtworkRequested(season)], token).Map(_ => season));
 }

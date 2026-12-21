@@ -38,7 +38,7 @@ public static class PasskeyRecovery
         CancellationToken cancellationToken) =>
         ParseEmail(email)
             .AsResult()
-            .MapError(error => (RequestRecoveryLinkError)error)
+            .MapError(RequestRecoveryLinkError.Widen)
             .WithOperationName(nameof(RequestLink))
             .Bind(validEmail => Permitted(validEmail, permit))
             .Bind(validEmail => sender([new PasskeyRecoveryRequested(validEmail)], cancellationToken));
@@ -52,7 +52,7 @@ public static class PasskeyRecovery
         CancellationToken cancellationToken) =>
         ParseEmail(email)
             .AsResult()
-            .MapError(error => (IssueRecoveryLinkError)error)
+            .MapError(IssueRecoveryLinkError.Widen)
             .WithOperationName(nameof(IssueLink))
             .Bind(validEmail => userGetter(validEmail, cancellationToken))
             .Bind(user => ToRecoverableUser(user))
@@ -66,7 +66,7 @@ public static class PasskeyRecovery
         CancellationToken cancellationToken) =>
         EmailLinkToken.Parse(token)
             .AsResult()
-            .MapError(_ => (RecoveryLinkError)(AuthError)new AuthError.EmailLinkInvalid())
+            .MapError(_ => RecoveryLinkError.Widen(new AuthError.EmailLinkInvalid()))
             .WithOperationName(nameof(Inspect))
             .Bind(parsed => getter(parsed.Hash, cancellationToken)
                 .Map(link => (Hash: parsed.Hash, Link: link)))
@@ -122,7 +122,7 @@ public static class PasskeyRecovery
     private static Task<Result<ValidStoredUser, RecoveryLinkError>> FindLinkUser(UsableRecoveryLink link,
         ExistentUserGetterById userGetter, CancellationToken cancellationToken) =>
         userGetter(link.UserId, cancellationToken)
-            .MapError(error => (RecoveryLinkError)error)
+            .MapError(RecoveryLinkError.Widen)
             .Bind(user => AsRecoverableUser(user));
 
     private static Result<ValidStoredUser, AuthError> AsRecoverableUser(StoredUser user) => user switch
@@ -149,7 +149,7 @@ public static class PasskeyRecovery
     private static Result<ValidStoredUser, Warning> ToRecoverableUser(StoredUser user) => user switch
     {
         ValidStoredUser valid => valid,
-        NotAStoredUser => Warning.Create("No account matches the recovery request")
+        NotAStoredUser => new Warning("No account matches the recovery request")
     };
 
     private static Task<Result<RecoveryLinkIssued, StorageError>> Issue(

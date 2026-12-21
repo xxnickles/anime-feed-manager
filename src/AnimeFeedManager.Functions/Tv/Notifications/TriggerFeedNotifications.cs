@@ -64,7 +64,7 @@ public class TriggerFeedNotifications
     private Task<Result<(NyaaCollected Collected, FeedProcessSummary Summary), FeedRunError>> RunProcess(
         CancellationToken token) =>
         NyaaWindow.LastPoll(_tableClientFactory.TableStorageLastNyaaPoll, token)
-            .MapError(error => (FeedRunError)error)
+            .MapError(FeedRunError.Widen)
             .Bind(lastPoll => NyaaCollection.Collect(_nyaaClient, _tableClientFactory, _webAppHost, token)
                 .Map(collected => (LastPoll: lastPoll, Collected: collected)))
             .Bind(window => NyaaWindow.BackfillOnGap(window.Collected, window.LastPoll,

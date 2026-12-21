@@ -24,7 +24,7 @@ public static class FeaturedArtworkGeneration
         coversGetter(season, token)
             .Map(covers => new FeaturedArtwork(season, now, CoverSampling.Sample(covers, MaxCovers, random)))
             .Bind(artwork => updater(artwork, token).Map(_ => artwork))
-            .MapError(error => (FeaturedArtworkError)error)
+            .MapError(FeaturedArtworkError.Widen)
             .Bind(artwork => domainPostman([AdminEvent(EventType.Completed,
                     new FeaturedArtworkGenerated(season, artwork.Covers.Length).AsEventPayload())], token)
                 .Map(_ => artwork))

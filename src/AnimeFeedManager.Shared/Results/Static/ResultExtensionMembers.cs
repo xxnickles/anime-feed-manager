@@ -5,7 +5,7 @@ public static class ResultExtensionMembers
 {
     extension<T, TError>(Result<T, TError> result)
     {
-        public bool IsFailure => !result.IsSuccess;
+        internal bool IsFailure => !result.IsSuccess;
 
         public Result<TTarget, TError> Map<TTarget>(Func<T, TTarget> mapper) =>
             result.IsSuccess
@@ -17,7 +17,7 @@ public static class ResultExtensionMembers
                 ? Result<TTarget, TError>.Success(await mapper(result.ResultValue!), result.TraceContext)
                 : Result<TTarget, TError>.Failure(result.ErrorValue!, result.TraceContext);
 
-        /// <summary>Changes the error type; a chain enters its union with <c>MapError(e => (PathError)e)</c>.</summary>
+        /// <summary>Changes the error type; a chain enters its union with <c>MapError(PathError.Widen)</c>.</summary>
         public Result<T, TNew> MapError<TNew>(Func<TError, TNew> mapper) =>
             result.IsSuccess
                 ? Result<T, TNew>.Success(result.ResultValue!, result.TraceContext)
@@ -98,13 +98,6 @@ public static class ResultExtensionMembers
             return result;
         }
 
-        public async Task<Result<T, TError>> TapError(Func<TError, Task> action)
-        {
-            if (result.IsFailure)
-                await action(result.ErrorValue!);
-            return result;
-        }
-
         public void Match(Action<T> onOk, Action<TError> onError)
         {
             if (result.IsSuccess)
@@ -151,13 +144,16 @@ public static class ResultExtensionMembers
 
         public Result<T, TError> WithLogProperties(IEnumerable<KeyValuePair<string, object>> props) =>
             result with { TraceContext = result.TraceContext.WithProperties(props) };
+    }
 
+    extension<T, TError>(Result<T, TError> result) where TError : IDomainErrorSource
+    {
         /// <summary>Writes the trace context, plus the error's log action on failure, then clears it.</summary>
         public Result<T, TError> FlushLogs(ILogger logger)
         {
             var contextToWrite = result.IsSuccess
                 ? result.TraceContext
-                : result.TraceContext.AddLog(ErrorCases.AsDomainError(result.ErrorValue!).LogAction());
+                : result.TraceContext.AddLog(result.ErrorValue!.AsDomainError().LogAction());
 
             contextToWrite.Write(logger);
             return result with { TraceContext = TraceContext.Empty };

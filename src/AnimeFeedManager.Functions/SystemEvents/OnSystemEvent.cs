@@ -39,7 +39,7 @@ public class OnSystemEvent
         return await SystemEventUpdate.StartProcess(message)
             .StoreEvent(_tableClientFactory.TableStorageEventUpdater(), cancellationToken)
             .PrepareUiNotification()
-            .MapError(error => (SystemEventError)error)
+            .MapError(SystemEventError.Widen)
             .Bind(result =>
             {
                 var audience = LiveAudience.From(result.Event.Consumer);

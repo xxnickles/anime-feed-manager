@@ -60,7 +60,7 @@ public static class NyaaCollection
         WebAppHost host,
         CancellationToken token) =>
         clientFactory.TableStorageTrackedNyaaBindings(token)
-            .MapError(error => (NyaaCollectionError)error)
+            .MapError(NyaaCollectionError.Widen)
             .Map(tracked => new CollectionProcess(tracked))
             .PollReleases(nyaaClient, token)
             .StoreReleases(clientFactory.TableStorageNyaaCatalogUpdater, token)

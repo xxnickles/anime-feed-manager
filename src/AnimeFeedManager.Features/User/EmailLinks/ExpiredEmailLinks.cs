@@ -22,7 +22,7 @@ public static class ExpiredEmailLinks
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
         Remove(remover, now, cancellationToken)
-            .MapError(error => (EmailLinkCleanupError)error)
+            .MapError(EmailLinkCleanupError.Widen)
             .Bind(deleted => domainPostman(
                     [AdminEvent(EventType.Completed, new EmailLinkCleanupCompleted(deleted).AsEventPayload())],
                     cancellationToken)

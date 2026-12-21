@@ -42,7 +42,7 @@ public class OnAdminRoleGranted
         using var activity = Source.StartActivity(AccountTelemetry.NotifyAdminGrantedSpan);
         await AdminRole.ParseGrant(message)
             .AsResult()
-            .MapError(error => (AdminGrantNoticeError)error)
+            .MapError(AdminGrantNoticeError.Widen)
             .WithOperationName(nameof(OnAdminRoleGranted))
             .WithLogProperty(Telemetry.UserIdTag, message.UserId)
             .Bind(admin => _emailSender.Send(
@@ -52,7 +52,7 @@ public class OnAdminRoleGranted
                     AdminGrantedEmailText.Render,
                     new AdminGrantedEmailModel(_webAppHost.Absolute("admin")),
                     cancellationToken)
-                .MapError(error => (AdminGrantNoticeError)error)
+                .MapError(AdminGrantNoticeError.Widen)
                 .Map(_ => admin))
             .ReportToAdmins(message.UserId, _domainPostman.SendMessages, cancellationToken)
             .MarkActivityErroredOnError()

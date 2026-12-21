@@ -54,7 +54,7 @@ public class OnAccountDeleted
                 _tableClientFactory.TableStorageUserSubscriptionsPurger,
                 _tableClientFactory.TableStorageUserEventsPurger(),
                 cancellationToken)
-            .MapError(error => (AccountPurgeNoticeError)error)
+            .MapError(AccountPurgeNoticeError.Widen)
             .Bind(account => SendNotice(account, cancellationToken))
             .ReportToAdmins(message.UserId, error => retries && IsInfrastructureFailure(error),
                 _domainPostman.SendMessages, cancellationToken)
@@ -80,6 +80,6 @@ public class OnAccountDeleted
                 AccountDeletedEmailText.Render,
                 new AccountDeletedEmailModel(_webAppHost.Absolute(string.Empty)),
                 cancellationToken)
-            .MapError(error => (AccountPurgeNoticeError)error)
+            .MapError(AccountPurgeNoticeError.Widen)
             .Map(_ => account);
 }
