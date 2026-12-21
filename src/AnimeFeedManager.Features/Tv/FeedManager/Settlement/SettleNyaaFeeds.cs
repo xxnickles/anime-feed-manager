@@ -72,7 +72,7 @@ public static class SettleNyaaFeeds
     /// <summary>Counts the series settled; failures are logged without failing the step, even when all fail.</summary>
     private static async Task<Result<int, TError>> Each<TError>(
         ImmutableArray<NyaaBindingStorage> bindings,
-        Func<NyaaBindingStorage, Task<Result<bool, TError>>> settle) =>
+        Func<NyaaBindingStorage, Task<Result<bool, TError>>> settle) where TError : IDomainErrorSource =>
         (await Task.WhenAll(bindings.Select(settle)))
         .CollectSuccesses(settled => settled.Count(done => done));
 

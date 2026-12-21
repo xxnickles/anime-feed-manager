@@ -10,12 +10,15 @@ public static class BulkResultExtensionMembers
             BulkResult<T, TError>.Completed => [],
             BulkResult<T, TError>.Partial partial => partial.Errors
         };
+    }
 
+    extension<T, TError>(BulkResult<T, TError> bulk) where TError : IDomainErrorSource
+    {
         /// <summary>Writes the failed items' errors; chain as <c>AddLogOnSuccess(b => b.LogErrors)</c>.</summary>
         public void LogErrors(ILogger logger)
         {
             foreach (var error in bulk.Errors)
-                ErrorCases.AsDomainError(error).WriteError(logger);
+                error.AsDomainError().WriteError(logger);
         }
     }
 }

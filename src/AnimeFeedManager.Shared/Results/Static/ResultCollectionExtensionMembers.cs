@@ -26,13 +26,16 @@ public static class ResultCollectionExtensionMembers
                 ? Result<TTarget, TFailure>.Success(flatten(successes), traceContext)
                 : Result<TTarget, TFailure>.Failure(failed([..errors]), traceContext);
         }
+    }
 
+    extension<T, TError>(IEnumerable<Result<T, TError>> results) where TError : IDomainErrorSource
+    {
         /// <summary>Never fails: flattens the successes and stages each failure's log on the merged trace context.</summary>
         public Result<TTarget, TError> CollectSuccesses<TTarget>(Func<IEnumerable<T>, TTarget> flattenFunc)
         {
             var successes = new List<T>();
             var traceContext = Fold(results, successes.Add,
-                (context, error) => context.AddLog(ErrorCases.AsDomainError(error).LogAction()));
+                (context, error) => context.AddLog(error.AsDomainError().LogAction()));
 
             return Result<TTarget, TError>.Success(flattenFunc(successes), traceContext);
         }

@@ -144,13 +144,16 @@ public static class ResultExtensionMembers
 
         public Result<T, TError> WithLogProperties(IEnumerable<KeyValuePair<string, object>> props) =>
             result with { TraceContext = result.TraceContext.WithProperties(props) };
+    }
 
+    extension<T, TError>(Result<T, TError> result) where TError : IDomainErrorSource
+    {
         /// <summary>Writes the trace context, plus the error's log action on failure, then clears it.</summary>
         public Result<T, TError> FlushLogs(ILogger logger)
         {
             var contextToWrite = result.IsSuccess
                 ? result.TraceContext
-                : result.TraceContext.AddLog(ErrorCases.AsDomainError(result.ErrorValue!).LogAction());
+                : result.TraceContext.AddLog(result.ErrorValue!.AsDomainError().LogAction());
 
             contextToWrite.Write(logger);
             return result with { TraceContext = TraceContext.Empty };

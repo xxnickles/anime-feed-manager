@@ -1,8 +1,8 @@
-namespace AnimeFeedManager.Shared.Results;
+﻿namespace AnimeFeedManager.Shared.Results;
 
 // Consumed unions are struct unions (what `union` declares) holding only cases of the marked union (WID002).
 
-/// <summary>Generates <see cref="IWidensFrom{TSelf, TFamily}"/> for each case of the <c>partial union</c> it marks, as public <c>Widen</c> overloads.</summary>
+/// <summary>Makes the <c>partial union</c> it marks an <see cref="IDomainErrorSource"/> and generates <see cref="IWidensFrom{TSelf, TFamily}"/> for each case, as public <c>Widen</c> overloads.</summary>
 [AttributeUsage(AttributeTargets.Struct, Inherited = false)]
 public sealed class WidensAttribute : Attribute;
 

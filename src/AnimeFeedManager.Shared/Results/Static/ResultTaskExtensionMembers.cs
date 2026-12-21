@@ -75,7 +75,10 @@ public static class ResultTaskExtensionMembers
 
         public async Task<Result<T, TError>> WithLogProperties(IEnumerable<KeyValuePair<string, object>> props) =>
             (await resultTask).WithLogProperties(props);
+    }
 
+    extension<T, TError>(Task<Result<T, TError>> resultTask) where TError : IDomainErrorSource
+    {
         public async Task<Result<T, TError>> FlushLogs(ILogger logger) =>
             (await resultTask).FlushLogs(logger);
 

@@ -1,13 +1,20 @@
 namespace AnimeFeedManager.Shared.Tests.Results;
 
 public union LookupError(TestError, OtherTestError)
-    : IWidensFrom<LookupError, TestError>, IWidensFrom<LookupError, OtherTestError>
+    : IDomainErrorSource, IWidensFrom<LookupError, TestError>, IWidensFrom<LookupError, OtherTestError>
 {
     public static LookupError Widen(TestError error) => error;
     public static LookupError Widen(OtherTestError error) => error;
+
+    DomainError IDomainErrorSource.AsDomainError() =>
+        Value is IDomainErrorSource source ? source.AsDomainError() : throw new InvalidOperationException();
 }
 
-public union CatalogLookupError(LookupError, Static.MissingEntry);
+public union CatalogLookupError(LookupError, Static.MissingEntry) : IDomainErrorSource
+{
+    DomainError IDomainErrorSource.AsDomainError() =>
+        Value is IDomainErrorSource source ? source.AsDomainError() : throw new InvalidOperationException();
+}
 
 public class ResultTests
 {
@@ -135,14 +142,6 @@ public class ResultTests
         Result<int, CatalogLookupError>.Failure((LookupError)new TestError("gone")).FlushLogs(logger);
 
         Assert.Equal(["gone"], logger.Entries);
-    }
-
-    [Fact]
-    public void Should_Throw_InvalidOperationException_When_Flushing_A_Failure_That_Is_Not_A_DomainError()
-    {
-        var result = Result<int, string>.Failure("oops");
-
-        Assert.Throws<InvalidOperationException>(() => result.FlushLogs(new RecordingLogger()));
     }
 
     #endregion

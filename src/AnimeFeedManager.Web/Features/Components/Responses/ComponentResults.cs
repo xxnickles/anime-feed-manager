@@ -1,12 +1,11 @@
-﻿using System.Runtime.CompilerServices;
-using AnimeFeedManager.Web.BlazorComponents;
+﻿using AnimeFeedManager.Web.BlazorComponents;
 using Microsoft.AspNetCore.Components;
 
 namespace AnimeFeedManager.Web.Features.Components.Responses;
 
 internal static class ComponentResults
 {
-    extension<T, TError>(Task<Result<T, TError>> result)
+    extension<T, TError>(Task<Result<T, TError>> result) where TError : IDomainErrorSource
     {
         /// <summary>Renders the error as a notification titled <paramref name="errorTitle"/>.</summary>
         internal Task<RazorComponentResult> ToComponentResult(Func<T, RenderFragment[]> onSuccess,
@@ -18,8 +17,7 @@ internal static class ComponentResults
                 error =>
                 {
                     var content = toContent(error);
-                    // A union's ToString prints only its type name.
-                    var details = (error is IUnion { Value: { } value } ? value : error)?.ToString();
+                    var details = error.AsDomainError().ToString();
                     return new[] { Notifications.CreateErrorNotification(errorTitle, content, details) }
                         .AggregateComponents(content.StatusCode);
                 });
@@ -49,6 +47,7 @@ internal sealed class PendingNotification<T, TError, TViewModel>(
     Task<Result<T, TError>> result,
     TViewModel viewModel,
     Func<TError, ErrorContent> toContent)
+    where TError : IDomainErrorSource
     where TViewModel : class, new()
 {
     internal Task<RazorComponentResult> For<TComponent>() where TComponent : INotifiableComponent<TViewModel>
