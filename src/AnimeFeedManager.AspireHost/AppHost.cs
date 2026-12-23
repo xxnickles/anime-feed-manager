@@ -29,8 +29,10 @@ var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManag
     .WithReference(tables)
     .WaitFor(tables)
     .WithEnvironment("SignalRConnectionString", signalR)
-    // Here, not local.settings.json (gitignored): an unresolved timer setting stops the host.
-    // Hourly locally (daily in Azure), offset from the hourly feed run at :00.
+    // Every timer needs a schedule: an unresolved setting stops the host.
+    .WithEnvironment("FeedNotificationSchedule", "0 0 * * * *")
+    // Hourly locally (daily or weekly in Azure), offset from the hourly feed run at :00.
+    .WithEnvironment("ScrapingSchedule", "0 10 * * * *")
     .WithEnvironment("AutomatedBindingSchedule", "0 20 * * * *")
     .WithEnvironment("FeedSettlementSchedule", "0 40 * * * *")
     .WithEnvironment("EmailLinkCleanupSchedule", "0 50 * * * *");
