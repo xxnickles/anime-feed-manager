@@ -40,7 +40,7 @@ Process schedules and their Azure settings: [deployment/README.md](deployment/RE
 1. Add the [local configuration](#local-configuration)
 2. `aspire run` from the repository root
 
-Aspire starts Azurite (persistent data), the Azure SignalR emulator, the JS/CSS watch, Functions and the Web app; its dashboard shows logs and traces from both hosts.
+Aspire starts Azurite (persistent data), the Azure SignalR emulator, the Mailpit inbox, the JS/CSS watch, Functions and the Web app; its dashboard shows logs and traces from both hosts.
 
 ## Local configuration
 
@@ -65,15 +65,29 @@ Aspire starts Azurite (persistent data), the Azure SignalR emulator, the JS/CSS 
 
 > **Go easy on AnimeSchedule.** It answers request bursts with a `429` that bans the caller's whole IP range for days. Keep the scheduled library update disabled locally and trigger imports from the admin UI when needed. `DOTNET_SYSTEM_NET_DISABLEIPV6` forces IPv4, so a ban on your IPv6 range doesn't block development.
 
-**Email** (AppHost user secrets; the AppHost passes them to Functions with the Resend SMTP settings):
+**Email**: no setup. Every email lands in a local [Mailpit](https://mailpit.axllent.org) inbox, linked from the `mailpit` resource in the Aspire dashboard; nothing is delivered externally, so any made-up address works. Messages are discarded when Aspire stops.
+
+**First admin**: `admin@afm.test` is created at startup without a passkey. To sign in as admin:
+
+1. Open `/recover` in the web app and enter `admin@afm.test`
+2. Open the link that arrives in Mailpit and create the passkey
+
+Repeat the steps if the passkey is lost. Other users register with any address, e.g. `user1@afm.test`.
+
+The local inbox and admin exist only in Debug builds, the default for `aspire run` and IDE Run/Debug.
+
+**Real SMTP provider** (optional; replaces Mailpit), e.g. Resend, as AppHost user secrets:
 
 ```bash
 cd src/AnimeFeedManager.AspireHost
+dotnet user-secrets set "Smtp:Host" "smtp.resend.com"
+dotnet user-secrets set "Smtp:Username" "resend"
 dotnet user-secrets set "Parameters:smtp-password" "<resend-api-key>"
 dotnet user-secrets set "Parameters:smtp-from-email" "<sender-address>"
+dotnet user-secrets set "DevAdmin:Email" "<address-you-can-read>"
 ```
 
-Use a separate Resend key for development (Sending access, restricted to the sender domain). Full settings reference: [src/README.md](src/README.md#configuration).
+`Smtp:Port` defaults to 587 (STARTTLS required). Without `DevAdmin:Email` no admin is created in this mode. Remove `Smtp:Host` to return to Mailpit. Use a separate Resend key for development (Sending access, restricted to the sender domain). Full settings reference: [src/README.md](src/README.md#configuration).
 
 ## Documentation
 

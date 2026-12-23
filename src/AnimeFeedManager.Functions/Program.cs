@@ -45,5 +45,9 @@ var app = builder.Build();
 var resourceCreator = app.Services.GetRequiredService<ResourceCreator>();
 await resourceCreator.TryCreateResources(CancellationToken.None);
 
+#if DEBUG
+await app.Services.SeedDevAdmin(CancellationToken.None);
+#endif
+
 
 app.Run();

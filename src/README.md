@@ -50,7 +50,9 @@ Aspire injects storage, SignalR, timer and telemetry settings locally. In Azure,
 | `ScrapingSchedule` | Library import timer | Yes |
 | `AutomatedBindingSchedule` | Automated binding timer | Yes |
 | `FeedSettlementSchedule` | Feed settlement timer | Yes |
-| `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:FromEmail`, `Smtp:FromName` | Notification email sender (STARTTLS required; Aspire sets them locally) | For email |
+| `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:FromEmail`, `Smtp:FromName` | Notification email sender (STARTTLS required) | For email, except with `DevInbox` |
+| `DevInbox:Host`, `DevInbox:Port` | Local inbox that replaces the SMTP sender; set by Aspire, ignored by Release builds | No |
+| `DevAdmin:Email` | Admin account created at startup; set by Aspire, ignored by Release builds | No |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Azure Monitor exporter | In Azure |
 
 Storage uses the `Aspire:` sections, not `ConnectionStrings:*`: a `ConnectionStrings:QueueConnection` entry makes the queue triggers parse the service URI as a connection string and fail.
