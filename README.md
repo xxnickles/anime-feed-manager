@@ -14,66 +14,77 @@ Personal anime season library and episode-feed notifier. Series metadata comes f
 | Season library | Imports each season's TV series (titles, synopsis, cover, broadcast time, streaming links) from AnimeSchedule |
 | Feed bindings | Ties a series to one nyaa release line (group + title + variant). SubsPlease series bind automatically from its schedule; any other group is bound by hand from the admin feed manager |
 | Hourly nyaa run | Polls nyaa, catalogues releases of bound series (backfilling after downtime) and emails subscribers about new episodes |
-| Feed settlement | Daily: marks a feed complete once its known episode count is catalogued, and retires it (completing the library series) after the v2 window |
+| Feed settlement | Daily: marks a feed complete once its known episode count is catalogued, and retires it six days later (completing the library series), leaving time for v2 releases |
 | Releases page | Public page per series (`/tv/releases/{id}`): episodes newest first with magnet, torrent and nyaa links, revisions folded under the latest, observed weekly cadence |
-| Subscriptions | Passkey sign-in; subscribe to airing series, or mark upcoming ones as interested to auto-subscribe when they start |
-| Admin | Stats, live job status over SignalR, feed manager and maintenance triggers (library import, hourly nyaa run, automated binding, settlement) |
+| Subscriptions | Subscribe to airing series, or mark upcoming ones as interested to auto-subscribe when they start |
+| Accounts | Passkeys only, no passwords: registration and recovery by emailed link; users rename or remove their passkeys and delete their account |
+| Admin | Stats, live job status over SignalR, feed manager, featured season and artwork, account lookup and roles, and maintenance triggers (library import, hourly nyaa run, automated binding, settlement, email link cleanup) |
 
 Process schedules and their Azure settings: [deployment/README.md](deployment/README.md).
 
 | Layer | Stack |
 |---|---|
-| Web | Blazor SSR (no `blazor.web.js`), [htmx 4](https://four.htmx.org), [hyperscript](https://hyperscript.org/), Tailwind CSS 4 + DaisyUI 5, passkeys via the ASP.NET Core Identity passkey handler |
-| Backend | [Azure Functions](https://learn.microsoft.com/azure/azure-functions/dotnet-isolated-process-guide) (isolated worker, .NET 10), Azure Storage tables/queues/blobs, Azure SignalR |
+| Web | Blazor SSR (no `blazor.web.js`), [htmx 4](https://four.htmx.org), [hyperscript](https://hyperscript.org/), Tailwind CSS 4 + DaisyUI 5, ApexCharts, passkeys via the ASP.NET Core Identity passkey handler |
+| Backend | [Azure Functions](https://learn.microsoft.com/azure/azure-functions/dotnet-isolated-process-guide) (isolated worker, .NET 11), Azure Storage tables/queues/blobs, Azure SignalR |
 | Telemetry | OpenTelemetry: Aspire dashboard locally, Application Insights in Azure |
 | Local orchestration | [Aspire](https://aspire.dev) |
 
 ## Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+- [Node.js](https://nodejs.org) LTS (CSS and JS builds)
 - [Aspire CLI](https://aspire.dev): `curl -sSL https://aspire.dev/install.sh | bash` (PowerShell: `Invoke-RestMethod -Uri "https://aspire.dev/install.ps1" | Invoke-Expression`)
 - [Azure Functions Core Tools](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
-- Docker (Aspire runs the emulators as containers)
+- Docker (Aspire runs the emulators and the mail inbox as containers)
 
 ## Quick start
 
-1. Add the [local configuration](#local-configuration)
-2. `aspire run` from the repository root
+1. `aspire run` from the repository root
+2. Sign in as the [first admin](#local-configuration) and import a season from `/admin`
 
-Aspire starts Azurite (persistent data), the Azure SignalR emulator, the JS/CSS watch, Functions and the Web app; its dashboard shows logs and traces from both hosts.
+Aspire starts Azurite (data persists in `../azurite-data`, beside the repository; override with the AppHost setting `AzuriteDataPath`), the Azure SignalR emulator, the Mailpit inbox, the JS/CSS watch, Functions and the Web app; its dashboard shows logs and traces from both hosts.
 
 ## Local configuration
 
-**Functions**: create `src/AnimeFeedManager.Functions/local.settings.json` (gitignored). It supplies the notification and import timer schedules; Aspire injects `AutomatedBindingSchedule` and `FeedSettlementSchedule`. A timer whose schedule setting is missing stops the Functions host:
+None is required: the AppHost supplies every required setting, and its values win over a `local.settings.json`.
 
-```json
-{
-  "IsEncrypted": false,
-  "Values": {
-    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
-    "DOTNET_SYSTEM_NET_DISABLEIPV6": "1",
-    "FeedNotificationSchedule": "0 0 * * * *",
-    "ScrapingSchedule": "0 0 0 1 1 *",
-    "AzureWebJobs.ScheduledTvLibraryUpdate.Disabled": "true"
-  },
-  "Host": {
-    "CORS": "http://localhost:5020,https://localhost:7132",
-    "CORSCredentials": true
-  }
-}
-```
+> **Go easy on AnimeSchedule.** Request bursts, such as exploring its API or repeated imports, can get a `429` that bans the caller's whole IP range for days. The library import runs hourly locally. To lower the risk, or to keep working through an IPv6 ban, create `src/AnimeFeedManager.Functions/local.settings.json` (gitignored):
+>
+> ```json
+> {
+>   "IsEncrypted": false,
+>   "Values": {
+>     "AzureWebJobs.ScheduledTvLibraryUpdate.Disabled": "true",
+>     "DOTNET_SYSTEM_NET_DISABLEIPV6": "1"
+>   }
+> }
+> ```
+>
+> The first setting stops the hourly import, leaving imports to the admin UI; the second makes Functions use IPv4 only.
 
-> **Go easy on AnimeSchedule.** It answers request bursts with a `429` that bans the caller's whole IP range for days. Keep the scheduled library update disabled locally and trigger imports from the admin UI when needed. `DOTNET_SYSTEM_NET_DISABLEIPV6` forces IPv4, so a ban on your IPv6 range doesn't block development.
+**Email**: every email lands in a local [Mailpit](https://mailpit.axllent.org) inbox, linked from the `mailpit` resource in the Aspire dashboard; nothing is delivered externally, so any made-up address works. Messages are discarded when Aspire stops.
 
-**Email** (AppHost user secrets; the AppHost passes them to Functions with the Resend SMTP settings):
+**First admin**: `admin@afm.test` is created at startup without a passkey. To sign in as admin:
+
+1. Open `/recover` in the web app and enter `admin@afm.test`
+2. Open the link that arrives in Mailpit and create the passkey
+
+Repeat the steps if the passkey is lost. Other users register with any address, e.g. `user1@afm.test`.
+
+The local inbox and admin exist only in Debug builds, the default for `aspire run` and IDE Run/Debug.
+
+**Real SMTP provider** (optional; replaces Mailpit), e.g. Resend, as AppHost user secrets:
 
 ```bash
 cd src/AnimeFeedManager.AspireHost
+dotnet user-secrets set "Smtp:Host" "smtp.resend.com"
+dotnet user-secrets set "Smtp:Username" "resend"
 dotnet user-secrets set "Parameters:smtp-password" "<resend-api-key>"
 dotnet user-secrets set "Parameters:smtp-from-email" "<sender-address>"
+dotnet user-secrets set "DevAdmin:Email" "<address-you-can-read>"
 ```
 
-Use a separate Resend key for development (Sending access, restricted to the sender domain). Full settings reference: [src/README.md](src/README.md#configuration).
+`Smtp:Port` defaults to 587 (STARTTLS required). Without `DevAdmin:Email` no admin is created in this mode. Remove `Smtp:Host` to return to Mailpit. Use a separate Resend key for development (Sending access, restricted to the sender domain). Full settings reference: [src/README.md](src/README.md#configuration).
 
 ## Documentation
 
@@ -114,7 +125,7 @@ Not affiliated with any of the sites below. The app links to releases listed on 
 | hyperscript | [hyperscript.org](https://hyperscript.org/) |
 | Tailwind CSS | [tailwindcss.com](https://tailwindcss.com/) |
 | daisyUI | [daisyui.com](https://daisyui.com/) |
-| Chart.js | [chartjs.org](https://www.chartjs.org/) |
+| ApexCharts | [apexcharts.com](https://apexcharts.com/) |
 | OpenTelemetry | [opentelemetry.io](https://opentelemetry.io/) |
 
 ## AI assistance

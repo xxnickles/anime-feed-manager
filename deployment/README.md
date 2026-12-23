@@ -51,6 +51,7 @@ These values are hardcoded in the infrastructure workflow (`.github/workflows/am
 | `scrapingSchedule` | `0 0 4 * * 6` | Cron schedule for full library scraping (weekly Saturday 4 AM UTC) |
 | `automatedBindingSchedule` | `0 20 5 * * *` | Cron schedule for automated SubsPlease bindings (daily 5:20 AM UTC) |
 | `feedSettlementSchedule` | `0 40 6 * * *` | Cron schedule for nyaa feed settlement (daily 6:40 AM UTC) |
+| `emailLinkCleanupSchedule` | `0 0 7 * * *` | Cron schedule for deleting expired email links (daily 7 AM UTC) |
 
 Binding and settlement run off the hour so they never start alongside the hourly nyaa run.
 
@@ -148,7 +149,7 @@ On the default hostname only `/health` and `/alive` answer (App Service health p
 
 ### Passkeys
 
-Passkeys are bound to the hostname they were registered on. After switching hosts, no existing passkey signs in: request a recovery link on the custom hostname to register a new one, then remove the old one on the Passkeys page. `WebApp__CustomHostName` pins the relying party to the custom hostname.
+Passkeys are bound to the hostname they were registered on. After switching hosts, no existing passkey signs in: request a recovery link on the custom hostname to register a new one, then remove the old one on the Account page. `WebApp__CustomHostName` pins the relying party to the custom hostname.
 
 ## Deployment Order
 
@@ -282,7 +283,7 @@ This deployment uses the **Flex Consumption** plan for Azure Functions.
 
 | Feature | Linux Consumption (Legacy) | Flex Consumption |
 |---------|---------------------------|------------------|
-| **.NET 10 on Linux** | Not supported | Supported |
+| **.NET 11 on Linux** | Not supported | Supported |
 | **Cold starts** | Slower | Faster (Always Ready instances) |
 | **Deployment** | WEBSITE_RUN_FROM_PACKAGE | One Deploy to blob container |
 | **EOL** | September 30, 2028 | Current/recommended |

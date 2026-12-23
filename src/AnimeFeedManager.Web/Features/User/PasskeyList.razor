@@ -79,8 +79,8 @@
 
 @code {
     public const string Id = "passkeys";
-    public const string RemoveRoute = "/user-passkeys/remove";
-    public const string RenameRoute = "/user-passkeys/rename";
+    public const string RemoveRoute = "/account/passkeys/remove";
+    public const string RenameRoute = "/account/passkeys/rename";
     private const string RemoveFormId = "passkey-remove";
 
     [Parameter, EditorRequired] public ImmutableArray<StoredPasskey> Passkeys { get; set; } = [];

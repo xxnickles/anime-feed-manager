@@ -10,12 +10,11 @@
         <PackageReference Include="NSubstitute" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" />
         <PackageReference Include="coverlet.collector">
-          <PrivateAssets>all</PrivateAssets>
-          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="xunit.v3.mtp-v2" />
         <PackageReference Include="WireMock.Net" />
-        <PackageReference Include="Microsoft.Bcl.Cryptography" />
     </ItemGroup>
 
     <ItemGroup>
@@ -31,7 +30,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\..\src\AnimeFeedManager.Features\AnimeFeedManager.Features.csproj" />
+        <ProjectReference Include="..\..\src\AnimeFeedManager.Features\AnimeFeedManager.Features.csproj" />
     </ItemGroup>
-
 </Project>

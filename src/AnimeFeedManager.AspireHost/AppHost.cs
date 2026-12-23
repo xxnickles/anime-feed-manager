@@ -18,10 +18,6 @@ var tables = storage.AddTables("TablesConnection");
 
 builder.AddJavaScriptApp("BuildJsCss", "../AnimeFeedManager.Web", "watch");
 
-// Values from AppHost user secrets: Parameters:smtp-password, Parameters:smtp-from-email
-var smtpPassword = builder.AddParameter("smtp-password", secret: true);
-var smtpFromEmail = builder.AddParameter("smtp-from-email");
-
 var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManager.Functions/AnimeFeedManager.Functions.csproj")
     .WithExternalHttpEndpoints()
     .WithHostStorage(storage)
@@ -33,17 +29,46 @@ var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManag
     .WithReference(tables)
     .WaitFor(tables)
     .WithEnvironment("SignalRConnectionString", signalR)
-    // Here, not local.settings.json (gitignored): an unresolved timer setting stops the host.
-    // Hourly locally (daily in Azure), offset from the hourly feed run at :00.
+    // Every timer needs a schedule: an unresolved setting stops the host.
+    .WithEnvironment("FeedNotificationSchedule", "0 0 * * * *")
+    // Hourly locally (daily or weekly in Azure), offset from the hourly feed run at :00.
+    .WithEnvironment("ScrapingSchedule", "0 10 * * * *")
     .WithEnvironment("AutomatedBindingSchedule", "0 20 * * * *")
     .WithEnvironment("FeedSettlementSchedule", "0 40 * * * *")
-    .WithEnvironment("EmailLinkCleanupSchedule", "0 50 * * * *")
-    .WithEnvironment("Smtp__Host", "smtp.resend.com")
-    .WithEnvironment("Smtp__Port", "587")
-    .WithEnvironment("Smtp__Username", "resend")
-    .WithEnvironment("Smtp__Password", smtpPassword)
-    .WithEnvironment("Smtp__FromEmail", smtpFromEmail)
-    .WithEnvironment("Smtp__FromName", "Anime Feed Manager");
+    .WithEnvironment("EmailLinkCleanupSchedule", "0 50 * * * *");
+
+// Smtp:Host in the AppHost user secrets opts out of the local inbox
+var smtpHost = builder.Configuration["Smtp:Host"];
+var adminEmail = builder.Configuration["DevAdmin:Email"];
+
+if (builder.ExecutionContext.IsRunMode && string.IsNullOrWhiteSpace(smtpHost))
+{
+    var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
+        .WithHttpEndpoint(targetPort: 8025, name: "inbox")
+        .WithEndpoint(targetPort: 1025, name: "smtp")
+        .WithHttpHealthCheck("/readyz", endpointName: "inbox");
+    var smtp = mailpit.GetEndpoint("smtp");
+
+    functions
+        .WaitFor(mailpit)
+        .WithEnvironment("DevInbox__Host", smtp.Property(EndpointProperty.Host))
+        .WithEnvironment("DevInbox__Port", smtp.Property(EndpointProperty.Port));
+
+    adminEmail ??= "admin@afm.test";
+}
+else
+{
+    functions
+        .WithEnvironment("Smtp__Host", smtpHost)
+        .WithEnvironment("Smtp__Port", builder.Configuration["Smtp:Port"] ?? "587")
+        .WithEnvironment("Smtp__Username", builder.Configuration["Smtp:Username"])
+        .WithEnvironment("Smtp__Password", builder.AddParameter("smtp-password", secret: true))
+        .WithEnvironment("Smtp__FromEmail", builder.AddParameter("smtp-from-email"))
+        .WithEnvironment("Smtp__FromName", "Anime Feed Manager");
+}
+
+if (!string.IsNullOrWhiteSpace(adminEmail))
+    functions.WithEnvironment("DevAdmin__Email", adminEmail);
 
 var web = builder.AddDotnetProject("web", "../AnimeFeedManager.Web/AnimeFeedManager.Web.csproj")
     .WaitFor(functions)

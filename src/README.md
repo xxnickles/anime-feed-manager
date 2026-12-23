@@ -6,14 +6,14 @@ Setup and the local quick start are in the [root README](../README.md).
 
 | Project | Role |
 |---|---|
-| `AnimeFeedManager.AspireHost` | Local orchestration: Azurite, SignalR emulator, Functions, Web, JS/CSS watch |
+| `AnimeFeedManager.AspireHost` | Local orchestration: Azurite, SignalR emulator, Mailpit inbox, Functions, Web, JS/CSS watch |
 | `AnimeFeedManager.ServiceDefaults` | OpenTelemetry and exporters for both hosts; HTTP resilience and health checks for Web |
 | `AnimeFeedManager.Functions` | Azure Functions backend (isolated worker): scraping, imports, notifications, queue consumers |
 | `AnimeFeedManager.Web` | Blazor SSR web app (htmx 4 + hyperscript) |
 | `AnimeFeedManager.Web.BlazorComponents` | Shared Blazor components and email templates |
 | `AnimeFeedManager.Features` | Domain features and storage, organized by feature folder |
 | `AnimeFeedManager.Services.Shared` | Storage client registration and names shared by both hosts |
-| `AnimeFeedManager.Shared` | Result types and telemetry constants |
+| `AnimeFeedManager.Shared` | Result types, domain value types and telemetry constants |
 | `AnimeFeedManager.SourceGenerators` | Roslyn generators ([README](AnimeFeedManager.SourceGenerators/README.md)) |
 
 Tests live in [`../tests/`](../tests): `Features.Tests`, `Shared.Tests`, `Web.BlazorComponents.Tests`.
@@ -29,13 +29,13 @@ Run from the repository root.
 | Test | `dotnet test -v q` (don't pass `--nologo`: under Microsoft.Testing.Platform it reports zero tests) |
 | Filtered | `dotnet test -v q --project tests/<TestProject> --filter "FullyQualifiedName~<Name>"` (without `--project`, projects with no match exit non-zero) |
 
-Frontend scripts, from `src/AnimeFeedManager.Web/`: `build:css` / `watch:css` (Tailwind), `build:js` / `watch:js`, `build` / `watch` (both). Aspire runs `watch` for you.
+Frontend scripts, from `src/AnimeFeedManager.Web/`: `build:css` / `watch:css` (Tailwind), `build:js` / `watch:js`, `build` / `watch` (both), `test:js` (JS tests). Aspire runs `watch` for you.
 
 Client libraries (htmx, hyperscript, …) are committed under `Web/wwwroot/lib` and pinned in `Web/libman.json`. To change one, run `dotnet tool restore` from `src/` (LibMan is a local tool there), edit the pin, then `dotnet libman restore` from `src/AnimeFeedManager.Web/`. `update:libman` moves every library to its latest version; htmx's latest is still 2.x, so keep htmx pinned to 4.
 
 ## Configuration
 
-Aspire injects storage, SignalR, timer and telemetry settings locally. In Azure, Bicep sets them (see [deployment/README.md](../deployment/README.md)).
+Aspire injects every required setting locally. In Azure, Bicep sets them (see [deployment/README.md](../deployment/README.md)).
 
 ### Functions
 
@@ -50,7 +50,10 @@ Aspire injects storage, SignalR, timer and telemetry settings locally. In Azure,
 | `ScrapingSchedule` | Library import timer | Yes |
 | `AutomatedBindingSchedule` | Automated binding timer | Yes |
 | `FeedSettlementSchedule` | Feed settlement timer | Yes |
-| `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:FromEmail`, `Smtp:FromName` | Notification email sender (STARTTLS required; Aspire sets them locally) | For email |
+| `EmailLinkCleanupSchedule` | Expired email link cleanup timer | Yes |
+| `Smtp:Host`, `Smtp:Port`, `Smtp:Username`, `Smtp:Password`, `Smtp:FromEmail`, `Smtp:FromName` | Notification email sender (STARTTLS required) | For email, except with `DevInbox` |
+| `DevInbox:Host`, `DevInbox:Port` | Local inbox that replaces the SMTP sender; set by Aspire, ignored by Release builds | No |
+| `DevAdmin:Email` | Admin account created at startup; set by Aspire, ignored by Release builds | No |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Azure Monitor exporter | In Azure |
 
 Storage uses the `Aspire:` sections, not `ConnectionStrings:*`: a `ConnectionStrings:QueueConnection` entry makes the queue triggers parse the service URI as a connection string and fail.
