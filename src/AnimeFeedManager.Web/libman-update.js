@@ -1,70 +1,92 @@
-﻿const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { default: checkbox } = require('@inquirer/checkbox');
 
-// Read libman.json
 const libmanPath = path.join(__dirname, 'libman.json');
 
-if (!fs.existsSync(libmanPath)) {
-    console.error('❌ libman.json not found!');
-    process.exit(1);
+function readLibraries() {
+    const { libraries = [] } = JSON.parse(fs.readFileSync(libmanPath, 'utf8'));
+    return libraries.map(({ library }) => {
+        const at = library.lastIndexOf('@');
+        return { name: library.slice(0, at), current: library.slice(at + 1) };
+    });
 }
 
-console.log('📚 Reading libman.json...');
-const libmanConfig = JSON.parse(fs.readFileSync(libmanPath, 'utf8'));
+const compareStable = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
-if (!libmanConfig.libraries || libmanConfig.libraries.length === 0) {
-    console.log('ℹ️  No libraries found in libman.json');
-    process.exit(0);
+function isNewer(stable, current) {
+    const [base, prerelease] = current.split(/-(.*)/);
+    const order = compareStable(stable, base);
+    return order > 0 || (order === 0 && prerelease !== undefined);
 }
 
-console.log(`\n🔄 Updating ${libmanConfig.libraries.length} libraries...\n`);
+// Highest stable version, not the `latest` tag: htmx tags 2.x as latest and 4.x as next.
+async function findNewest(name) {
+    const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2F')}`, {
+        headers: { Accept: 'application/vnd.npm.install-v1+json' },
+        signal: AbortSignal.timeout(30_000)
+    });
+    if (!response.ok) throw new Error(`npm registry answered ${response.status}`);
 
-const updated = [];
-const alreadyUpToDate = [];
-const errors = [];
+    const { versions } = await response.json();
+    return Object.values(versions)
+        .filter(v => /^\d+\.\d+\.\d+$/.test(v.version) && !v.deprecated)
+        .map(v => v.version)
+        .sort(compareStable)
+        .at(-1);
+}
 
-libmanConfig.libraries.forEach((lib, index) => {
-    const libraryName = lib.library || lib;
-
-    // Remove version information (everything after the LAST @)
-    const lastAtIndex = libraryName.lastIndexOf('@');
-    const libraryNameWithoutVersion = lastAtIndex !== -1
-        ? libraryName.substring(0, lastAtIndex)
-        : libraryName;
-
-    console.log(`[${index + 1}/${libmanConfig.libraries.length}] Updating ${libraryNameWithoutVersion}...`);
-
+async function check(library) {
     try {
-        const output = execSync(`libman update ${libraryNameWithoutVersion}`, { encoding: 'utf8' });
-        
-        // Check if library was already up to date (case-insensitive)
-        if (/up to date/i.test(output)) {
-            alreadyUpToDate.push(libraryNameWithoutVersion);
-        } else {
-            updated.push(libraryNameWithoutVersion);
-        }
+        return { ...library, newest: await findNewest(library.name) };
     } catch (error) {
-        console.error(`❌ Error updating ${libraryNameWithoutVersion}`);
-        errors.push(libraryNameWithoutVersion);
+        return { ...library, error: error.message };
     }
+}
+
+function update({ name, newest }) {
+    try {
+        execFileSync('libman', ['update', name, '--to', newest], { cwd: __dirname, stdio: 'inherit' });
+    } catch (error) {
+        console.error(`❌ ${error.message}`);
+    }
+    // libman exits 0 on failure, so the manifest is the only reliable result.
+    return readLibraries().some(l => l.name === name && l.current === newest);
+}
+
+async function main() {
+    console.log('📚 Checking the libraries in libman.json...\n');
+    const libraries = await Promise.all(readLibraries().map(check));
+
+    const failed = libraries.filter(l => l.error);
+    const updatable = libraries.filter(l => l.newest && isNewer(l.newest, l.current));
+    const upToDate = libraries.filter(l => !failed.includes(l) && !updatable.includes(l));
+
+    upToDate.forEach(l => console.log(`✓ ${l.name} ${l.current} is up to date`));
+    failed.forEach(l => console.error(`❌ ${l.name}: ${l.error}`));
+    if (failed.length > 0) process.exitCode = 1;
+    if (updatable.length === 0) return;
+
+    console.log('');
+    const selected = await checkbox({
+        message: 'Libraries to update',
+        choices: updatable.map(l => {
+            const major = l.newest.split('.')[0] !== l.current.split('.')[0];
+            return { name: `${l.name}  ${l.current} → ${l.newest}${major ? '  ⚠ major' : ''}`, value: l, short: l.name };
+        })
+    });
+
+    const results = selected.map(l => ({ ...l, ok: update(l) }));
+
+    console.log('');
+    results.forEach(l => console.log(`${l.ok ? '📦' : '❌'} ${l.name} ${l.current} → ${l.newest}${l.ok ? '' : ' failed'}`));
+    if (results.some(l => !l.ok)) process.exitCode = 1;
+}
+
+main().catch(error => {
+    // Ctrl+C at the prompt
+    if (error.name === 'ExitPromptError') return;
+    console.error(`❌ ${error.message}`);
+    process.exitCode = 1;
 });
-
-console.log('\n✅ Update complete!\n');
-
-if (updated.length > 0) {
-    console.log(`📦 Updated (${updated.length}):`);
-    updated.forEach(lib => console.log(`   - ${lib}`));
-    console.log('');
-}
-
-if (alreadyUpToDate.length > 0) {
-    console.log(`✓ Already up-to-date (${alreadyUpToDate.length}):`);
-    alreadyUpToDate.forEach(lib => console.log(`   - ${lib}`));
-    console.log('');
-}
-
-if (errors.length > 0) {
-    console.log(`❌ Errors (${errors.length}):`);
-    errors.forEach(lib => console.log(`   - ${lib}`));
-}
