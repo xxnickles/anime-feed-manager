@@ -46,6 +46,14 @@
                                         Manage binding
                                     </a>
                                 </li>
+                                @if (Series.TvSeries.Status == SeriesStatus.Ongoing())
+                                {
+                                    <SeriesCompleter Model="@GetActionModel(Series)"></SeriesCompleter>
+                                }
+                                else if (Bound && Series is SubscriberSeries.Completed)
+                                {
+                                    <SeriesRetracker Model="@GetActionModel(Series)"></SeriesRetracker>
+                                }
                                 <SeriesDeleter Model="GetRemoveSeries(Series)"></SeriesDeleter>
                             </Buttons>
                         </AdminActionsMenu>
@@ -58,6 +66,10 @@
 
 @code {
     [Parameter, EditorRequired] public UserTvSeries? Series { get; set; }
+
+    /// <summary>The series has a nyaa binding, so a completed one can be re-tracked.</summary>
+    [Parameter] public bool Bound { get; set; }
+
     private string _loaderId = string.Empty;
     private string _loaderSelector = string.Empty;
     private string _cardId = string.Empty;
@@ -78,10 +90,13 @@
         _card = Series.TvSeries.AsSeriesCard();
     }
 
-    public static RenderFragment AsRenderFragment(UserTvSeries series) => builder =>
+    public static RenderFragment AsRenderFragment(UserTvSeries series) => AsRenderFragment(series, bound: false);
+
+    public static RenderFragment AsRenderFragment(UserTvSeries series, bool bound) => builder =>
     {
         builder.OpenComponent<TvCard>(0);
         builder.AddAttribute(1, nameof(Series), series);
+        builder.AddAttribute(2, nameof(Bound), bound);
         builder.CloseComponent();
     };
 

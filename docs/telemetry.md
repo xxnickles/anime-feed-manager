@@ -164,6 +164,8 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `TvTelemetry.ToggleInterestedSpan` | `Tv.ToggleInterested` | Web.Tv | Web |
 | `TvTelemetry.ToggleSubscriptionSpan` | `Tv.ToggleSubscription` | Web.Tv | Web |
 | `TvTelemetry.RemoveSeriesSpan` | `Tv.RemoveSeries` | Web.Tv | Web |
+| `TvTelemetry.CompleteSeriesSpan` | `Tv.CompleteSeries` | Web.Tv | Web |
+| `TvTelemetry.RetrackSeriesSpan` | `Tv.RetrackSeries` | Web.Tv | Web |
 | `SecurityTelemetry.RegisterSpan` | `Security.Register` | Web.Security | Web |
 | `SecurityTelemetry.LoginSpan` | `Security.Login` | Web.Security | Web |
 | `SecurityTelemetry.RecoveryRequestSpan` | `Security.RecoveryRequest` | Web.Security | Web |

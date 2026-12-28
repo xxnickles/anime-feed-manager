@@ -1,4 +1,6 @@
-﻿@using AnimeFeedManager.Features.Tv.Library
+﻿@using AnimeFeedManager.Features.Tv.FeedManager.Queries
+@using AnimeFeedManager.Features.Tv.FeedManager.Storage.Stores
+@using AnimeFeedManager.Features.Tv.Library
 @using AnimeFeedManager.Features.Tv.Library.Queries
 @using AnimeFeedManager.Features.Tv.Library.Storage.Stores
 @using AnimeFeedManager.Features.Tv.Subscriptions.Storage.Stores
@@ -15,7 +17,7 @@
     <SeriesGrid IsAuthenticated="@(_user is AuthenticatedUser)" FilterCounters="_filterCounters" Filter="@Filter" Query="@Query">
         @foreach (var series in _series)
         {
-            <TvCard Series="series"></TvCard>
+            <TvCard Series="series" Bound="_bound.Contains(series.TvSeries.Id)"></TvCard>
         }
     </SeriesGrid>
 }
@@ -30,6 +32,7 @@ else
     [Parameter] public string? Filter { get; set; }
     [Parameter] public string? Query { get; set; }
     ImmutableArray<UserTvSeries> _series = [];
+    ImmutableHashSet<string> _bound = [];
     AppUser _user = new Anonymous();
     FilterCounters _filterCounters = new();
 
@@ -51,6 +54,15 @@ else
                     _filterCounters = FilterAttributesHelper.GetCounters(series);
                 },
                 _ => { _series = []; });
+
+        if (_user is AdminUser) _bound = await BoundSeries();
     }
+
+    // Only the re-track action needs it: a failed read hides the action, not the grid.
+    private Task<ImmutableHashSet<string>> BoundSeries() =>
+        BoundSeriesQuery.GetBoundSeriesIds(Season, TableClientFactory.TableStorageSeasonNyaaBindings, CancellationToken.None)
+            .MarkActivityErroredOnError()
+            .FlushLogs(Logger)
+            .MatchToValue(ids => ids, _ => []);
 
 }
