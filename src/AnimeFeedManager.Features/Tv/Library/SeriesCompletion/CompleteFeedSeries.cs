@@ -1,4 +1,5 @@
 using AnimeFeedManager.Features.Tv.FeedManager.Events;
+using AnimeFeedManager.Features.Tv.Library.Management;
 using IdHelpers = AnimeFeedManager.Features.Common.IdHelpers;
 
 namespace AnimeFeedManager.Features.Tv.Library.SeriesCompletion;
@@ -16,19 +17,8 @@ public static class CompleteFeedSeries
         CancellationToken token) =>
         IdHelpers.SeriesSeasonFromId(seriesId)
             .MapError(SeriesCompletionError (fields) => new UnreadableMessage(typeof(NyaaFeedCompleted), fields.Errors))
-            .Bind(season => OptimisticConcurrency.UntilWritten(
-                attemptToken => seriesGetter(seriesId, season, attemptToken)
-                    .Bind(series => series.Status == SeriesStatus.CompletedValue
-                        ? Task.FromResult(Result<Unit, StorageError>.Success(new Unit()))
-                        : storageUpdater(MarkCompleted(series), attemptToken)),
-                token,
-                error => error is StorageError.Conflict))
+            .Bind(season => Series.UpdateStatus(
+                seriesId, season, SeriesStatus.Completed(), seriesGetter, storageUpdater, token))
             .WithOperationName(nameof(CompleteFeedSeries))
             .WithLogProperty(Telemetry.SeriesIdTag, seriesId);
-
-    private static AnimeInfoStorage MarkCompleted(AnimeInfoStorage series)
-    {
-        series.Status = SeriesStatus.Completed();
-        return series;
-    }
 }

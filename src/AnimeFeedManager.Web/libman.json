@@ -34,7 +34,7 @@
       ]
     },
     {
-      "library": "apexcharts@8.10.1",
+      "library": "apexcharts@8.10.2",
       "destination": "wwwroot/lib/apexcharts/",
       "files": [
         "dist/apexcharts.js",

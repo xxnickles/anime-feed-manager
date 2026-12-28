@@ -27,5 +27,11 @@ public static class Endpoints
 
         group.MapPost(SeriesDeleter.Route,LibraryManagement.RemoveSeries)
             .RequireAuthorization(Policies.AdminRequired);
+
+        group.MapPost(SeriesCompleter.Route, TrackingHandlers.Complete)
+            .RequireAuthorization(Policies.AdminRequired);
+
+        group.MapPost(SeriesRetracker.Route, TrackingHandlers.Retrack)
+            .RequireAuthorization(Policies.AdminRequired);
     }
 }

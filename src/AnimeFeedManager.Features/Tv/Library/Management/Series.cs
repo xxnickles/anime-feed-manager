@@ -20,6 +20,25 @@ public static class Series
         token,
         error => error is StorageError.Conflict);
 
+    /// <summary>Sets the status; a series already in it is not written.</summary>
+    public static Task<Result<Unit, StorageError>> UpdateStatus(
+        string seriesId,
+        SeriesSeason seriesSeason,
+        SeriesStatus status,
+        TvSeriesGetter seriesGetter,
+        TvSeriesStorageUpdater storageUpdater,
+        CancellationToken token = default) => OptimisticConcurrency.UntilWritten(
+        attemptToken => seriesGetter(seriesId, seriesSeason, attemptToken)
+            .Bind(series =>
+            {
+                if (series.Status == status.ToString())
+                    return Task.FromResult(Result<Unit, StorageError>.Success(new Unit()));
+
+                series.Status = status;
+                return storageUpdater(series, attemptToken);
+            }),
+        token,
+        error => error is StorageError.Conflict);
 
     public static Task<Result<Unit, StorageError>> DeleteSeries(
         string seriesId,

@@ -1,5 +1,6 @@
 @* Admin-only card actions in the card's top-right corner. Popover + anchor positioning, not details/summary:
    the menu renders in the top layer, so SeriesCard's overflow-hidden doesn't clip it.
+   The 0.5rem offsets undo the button's top-2/right-2, so the menu opens from the card's top-right corner.
    SeriesCard keys title padding and loader offset on the .admin-actions class. *@
 <button type="button"
         class="admin-actions absolute top-2 right-2 z-10 btn btn-secondary btn-xs btn-circle"
@@ -13,10 +14,10 @@
               d="M6 12h.008v.008H6V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM18 12h.008v.008H18V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>
     </svg>
 </button>
-<ul class="dropdown menu bg-base-100/80 backdrop-blur-md rounded-box shadow-xl w-52 p-2"
+<ul class="dropdown menu bg-base-100/80 backdrop-blur-md rounded-box shadow-xl whitespace-nowrap p-2"
     popover
     id="@_id"
-    style="position-anchor:--@_id; --anchor-v:top; --anchor-h:right;">
+    style="position-anchor:--@_id; position-area:none; margin:0; inset:calc(anchor(top) - 0.5rem) calc(anchor(right) - 0.5rem) auto auto;">
     @Buttons
 </ul>
 

@@ -31,7 +31,7 @@ Run from the repository root.
 
 Frontend scripts, from `src/AnimeFeedManager.Web/`: `build:css` / `watch:css` (Tailwind), `build:js` / `watch:js`, `build` / `watch` (both), `test:js` (JS tests). Aspire runs `watch` for you.
 
-Client libraries (htmx, hyperscript, …) are committed under `Web/wwwroot/lib` and pinned in `Web/libman.json`. To change one, run `dotnet tool restore` from `src/` (LibMan is a local tool there), edit the pin, then `dotnet libman restore` from `src/AnimeFeedManager.Web/`. `update:libman` moves every library to its latest version; htmx's latest is still 2.x, so keep htmx pinned to 4.
+Client libraries (htmx, hyperscript, …) are committed under `Web/wwwroot/lib` and pinned in `Web/libman.json`. To change one, run `dotnet tool restore` from `src/` (LibMan is a local tool there), edit the pin, then `dotnet libman restore` from `src/AnimeFeedManager.Web/`. `npm run update:libman` lists the libraries with a newer stable version and updates the ones you select; it needs `libman` on the PATH (`dotnet tool install -g Microsoft.Web.LibraryManager.Cli`).
 
 ## Configuration
 
