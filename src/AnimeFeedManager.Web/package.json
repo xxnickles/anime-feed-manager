@@ -9,7 +9,7 @@
     "build:css": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/app.css --minify",
     "watch:css": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/app.css --watch",
     "build": "npm run build:css && npm run build:js",
-    "test:js": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test Tests/",
+    "test:js": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"Tests/**/*.test.mjs\"",
     "watch": "concurrently \"npm run watch:css\" \"npm run watch:js\"",
     "update:libs": "ncu -u && npm install",
     "update:libman": "node libman-update.js"
@@ -24,7 +24,7 @@
     "chokidar": "^6.0.1",
     "concurrently": "^10.1.0",
     "daisyui": "^5.8.3",
-    "glob": "^15.0.17",
+    "glob": "^15.0.20",
     "npm-check-updates": "^23.1.1",
     "tailwindcss": "^4.3.5"
   }
