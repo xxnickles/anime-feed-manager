@@ -30,7 +30,10 @@ param smtpFromName string = 'Anime Feed Manager'
 param feedNotificationSchedule string = '0 0 * * * *'
 
 @description('Cron schedule for library scraping (NCrontab 6-field format)')
-param scrapingSchedule string = '0 0 0 * * *'
+param scrapingSchedule string = '0 0 4 * * 6'
+
+@description('Cron schedule for the extra library scraping at each season start; must not overlap scrapingSchedule (NCrontab 6-field format)')
+param seasonRushScrapingSchedule string = '0 0 4 1-20 1,4,7,10 0-5'
 
 @description('Cron schedule for automated series binding (NCrontab 6-field format)')
 param automatedBindingSchedule string = '0 20 5 * * *'
@@ -153,6 +156,7 @@ resource functionAppSettings 'Microsoft.Web/sites/config@2025-03-01' = {
     APPLICATIONINSIGHTS_CONNECTION_STRING: appInsightsConnectionString
     FeedNotificationSchedule: feedNotificationSchedule
     ScrapingSchedule: scrapingSchedule
+    SeasonRushScrapingSchedule: seasonRushScrapingSchedule
     AutomatedBindingSchedule: automatedBindingSchedule
     FeedSettlementSchedule: feedSettlementSchedule
     EmailLinkCleanupSchedule: emailLinkCleanupSchedule

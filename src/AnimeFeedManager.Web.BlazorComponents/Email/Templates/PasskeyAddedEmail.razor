@@ -1,0 +1,40 @@
+@implements AnimeFeedManager.Web.BlazorComponents.IRenderableComponent<PasskeyAddedEmailModel>
+@using AnimeFeedManager.Web.BlazorComponents.Email.Shared
+@using static AnimeFeedManager.Web.BlazorComponents.Email.Shared.EmailPalette
+@if (ViewModel is not null)
+{
+    <EmailDocument Title="A passkey was added" Preheader="A new passkey can sign in to your Anime Feed Manager account. If you didn't add it, remove it.">
+        <EmailMasthead Heading="🔑 Passkey added" Subheading="A new way to sign in"/>
+
+        <tr>
+            <td style="padding:0 0 20px;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="afm-card" style="background-color:@Dark.Card; border-radius:@Radius;">
+                    <tr>
+                        <td style="padding:18px 16px 16px;">
+                            <p class="afm-text" style="margin:0; font-family:@Marker; font-size:17px; font-weight:700; color:@Dark.Text;">
+                                Hi,
+                            </p>
+                            <p class="afm-muted" style="margin:6px 0 16px; font-size:14px; line-height:1.5; color:@Dark.Muted;">
+                                A new passkey was added to your Anime Feed Manager account. If you added it, there's nothing to do. If you didn't, remove it from your account page.
+                            </p>
+                            <EmailButton Href="@ViewModel.AccountLink" Text="Review your passkeys"/>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <EmailFooter Reason="You got this email because a passkey was added to your account."/>
+    </EmailDocument>
+}
+
+@code {
+    [Parameter] public PasskeyAddedEmailModel? ViewModel { get; set; }
+
+    public static RenderFragment AsRenderFragment(PasskeyAddedEmailModel viewModel) => builder =>
+    {
+        builder.OpenComponent<PasskeyAddedEmail>(0);
+        builder.AddAttribute(1, nameof(ViewModel), viewModel);
+        builder.CloseComponent();
+    };
+}

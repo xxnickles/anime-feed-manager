@@ -21,12 +21,11 @@ on runPasskey
         resolve({ ok: true, credential: JSON.stringify(credential) });
       } catch (e) {
         console.error('Passkey request failed', e);
-        resolve({
-          ok: false,
-          message: e.name === 'NotAllowedError'
-            ? 'The passkey request was cancelled or timed out.'
-            : (e.message || 'The passkey request failed.')
-        });
+        const messages = {
+          NotAllowedError: 'The passkey request was cancelled or timed out.',
+          InvalidStateError: 'This device or password manager already has a passkey for this account.'
+        };
+        resolve({ ok: false, message: messages[e.name] || e.message || 'The passkey request failed.' });
       }
     });
   end

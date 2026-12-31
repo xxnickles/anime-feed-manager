@@ -100,7 +100,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `AnimeFeedManager.Messaging` | Queue send and process spans | Web, Functions |
 | `AnimeFeedManager.Images` | Series image provisioning | Functions |
 | `AnimeFeedManager.User.EmailLinks` | Recovery and registration link emails, expired link cleanup | Functions |
-| `AnimeFeedManager.User.Accounts` | Deleted account purge and admin grant emails | Functions |
+| `AnimeFeedManager.User.Accounts` | Deleted account purge, admin grant and passkey added emails | Functions |
 | `AnimeFeedManager.Web.Admin` | Admin endpoint handlers | Web |
 | `AnimeFeedManager.Web.Security` | Auth, recovery and passkey endpoint handlers | Web |
 | `AnimeFeedManager.Web.Tv` | TV library/subscription endpoint handlers | Web |
@@ -124,6 +124,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `EmailLinkTelemetry.CleanupSpan` | `User.EmailLinks.Cleanup` | User.EmailLinks | Functions |
 | `AccountTelemetry.PurgeSpan` | `User.Accounts.Purge` | User.Accounts | Functions |
 | `AccountTelemetry.NotifyAdminGrantedSpan` | `User.Accounts.NotifyAdminGranted` | User.Accounts | Functions |
+| `AccountTelemetry.NotifyPasskeyAddedSpan` | `User.Accounts.NotifyPasskeyAdded` | User.Accounts | Functions |
 | `FeedManagerTelemetry.BindSeriesSpan` | `Tv.FeedManager.BindSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.BackfillSeriesSpan` | `Tv.FeedManager.BackfillSeries` | Tv.FeedManager | Functions |
 | `FeedManagerTelemetry.AutomatedBindingSpan` | `Tv.FeedManager.AutomatedBinding` | Tv.FeedManager | Functions |
@@ -175,6 +176,7 @@ Domain keys (`series.*`, `user.*`) are written as log scope properties. The only
 | `SecurityTelemetry.RecoveryConfirmSpan` | `Security.RecoveryConfirm` | Web.Security | Web |
 | `SecurityTelemetry.PasskeysRemoveSpan` | `Security.PasskeysRemove` | Web.Security | Web |
 | `SecurityTelemetry.PasskeyOptionsSpan` | `Security.PasskeyOptions` | Web.Security | Web |
+| `SecurityTelemetry.PasskeyAddSpan` | `Security.PasskeyAdd` | Web.Security | Web |
 | `SecurityTelemetry.PasskeyRenameSpan` | `Security.PasskeyRename` | Web.Security | Web |
 | `SecurityTelemetry.SeasonWallSpan` | `Security.SeasonWall` | Web.Security | Web |
 | `SecurityTelemetry.AccountDeleteSpan` | `Security.AccountDelete` | Web.Security | Web |

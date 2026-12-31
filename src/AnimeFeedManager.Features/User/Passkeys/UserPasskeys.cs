@@ -1,5 +1,7 @@
 using System.Globalization;
+using AnimeFeedManager.Features.User.Accounts;
 using AnimeFeedManager.Features.User.Authentication;
+using AnimeFeedManager.Features.User.Passkeys.Events;
 using AnimeFeedManager.Features.User.Passkeys.Storage.Stores;
 
 namespace AnimeFeedManager.Features.User.Passkeys;
@@ -18,6 +20,8 @@ public sealed record PasskeyRemoval(
     ImmutableArray<StoredPasskey> Removed,
     ImmutableArray<StoredPasskey> NotRemoved,
     ImmutableArray<StoredPasskey> Remaining);
+
+public sealed record PasskeyOwner(NoEmptyString UserId, Email Email);
 
 internal sealed record RemovalProcess(
     NoEmptyString UserId,
@@ -50,6 +54,25 @@ public static class UserPasskeys
             .WithOperationName(nameof(Add))
             .WithLogProperty(Telemetry.UserIdTag, userId.ToString())
             .Map(_ => passkey);
+
+    /// <summary>Adds a passkey to an existing account and queues the owner's notice email; a failed send is only logged.</summary>
+    public static Task<Result<StoredPasskey, PasskeyAddError>> AddWithNotice(
+        PasskeyOwner owner,
+        StoredPasskey passkey,
+        PasskeyAdder adder,
+        DomainCollectionSender sender,
+        CancellationToken cancellationToken) =>
+        Add(owner.UserId, passkey, adder, cancellationToken)
+            .Bind(added => AccountNotices.SendKeeping(sender, new PasskeyAdded(owner.UserId, owner.Email),
+                Result<StoredPasskey, PasskeyAddError>.Success(added), cancellationToken));
+
+    // ParseAsEmail's message embeds the input, and validation messages get logged.
+    public static Validation<PasskeyOwner> ParseNotice(PasskeyAdded message) =>
+        message.UserId.ParseAsNonEmpty()
+            .And(Email.IsEmail(message.Email)
+                ? Validation<Email>.Valid(Email.FromString(message.Email))
+                : Validation<Email>.Invalid("The passkey owner's email is not a valid address"))
+            .Map(data => new PasskeyOwner(data.Item1, data.Item2));
 
     /// <summary>
     /// Removes the selected passkeys of <paramref name="userId"/>. A selection naming an unowned passkey or

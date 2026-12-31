@@ -53,8 +53,14 @@ public class OnTvLibraryUpdate
     }
 
     [Function("ScheduledTvLibraryUpdate")]
-    public async Task RunScheduled([TimerTrigger("%ScrapingSchedule%")] TimerInfo myTimer,
-        CancellationToken token)
+    public Task RunScheduled([TimerTrigger("%ScrapingSchedule%")] TimerInfo myTimer,
+        CancellationToken token) => RunScheduledImport(myTimer, token);
+
+    [Function("SeasonRushTvLibraryUpdate")]
+    public Task RunSeasonRush([TimerTrigger("%SeasonRushScrapingSchedule%")] TimerInfo myTimer,
+        CancellationToken token) => RunScheduledImport(myTimer, token);
+
+    private async Task RunScheduledImport(TimerInfo myTimer, CancellationToken token)
     {
         using var activity = Source.StartActivity(TvLibraryTelemetry.ImportSpan);
         await RunScraper(null, token)

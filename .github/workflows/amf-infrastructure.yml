@@ -61,6 +61,7 @@ jobs:
             smtpFromName: "Anime Feed Manager"
             feedNotificationSchedule: "0 0 * * * *"
             scrapingSchedule: "0 0 4 * * 6"
+            seasonRushScrapingSchedule: "0 0 4 1-20 1,4,7,10 0-5"
             automatedBindingSchedule: "0 20 5 * * *"
             feedSettlementSchedule: "0 40 6 * * *"
             emailLinkCleanupSchedule: "0 0 7 * * *"

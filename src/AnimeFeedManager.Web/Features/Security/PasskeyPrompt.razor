@@ -27,6 +27,10 @@
         </svg>
         <p data-passkey-error-message class="text-center text-error"></p>
         <button type="button" class="btn btn-outline" data-passkey-retry>Try again</button>
+        @if (BackHref is not null)
+        {
+            <a class="link text-sm" href="@BackHref">Go back</a>
+        }
     </div>
 </div>
 
@@ -46,10 +50,13 @@
     /// <summary>Extra hidden fields posted with the response.</summary>
     [Parameter] public IReadOnlyDictionary<string, string> Fields { get; set; } = new Dictionary<string, string>();
 
+    /// <summary>Where a failed or cancelled request can go back to; no link when unset.</summary>
+    [Parameter] public string? BackHref { get; set; }
+
     private string ModeValue => Mode == Ceremony.Create ? "create" : "get";
 
     public static RenderFragment AsRenderFragment(string id, string options, Ceremony mode, string completeRoute,
-        string waitingMessage, IReadOnlyDictionary<string, string>? fields = null) => builder =>
+        string waitingMessage, IReadOnlyDictionary<string, string>? fields = null, string? backHref = null) => builder =>
     {
         builder.OpenComponent<PasskeyPrompt>(0);
         builder.AddAttribute(1, nameof(Id), id);
@@ -58,6 +65,7 @@
         builder.AddAttribute(4, nameof(CompleteRoute), completeRoute);
         builder.AddAttribute(5, nameof(WaitingMessage), waitingMessage);
         builder.AddAttribute(6, nameof(Fields), fields ?? new Dictionary<string, string>());
+        builder.AddAttribute(7, nameof(BackHref), backHref);
         builder.CloseComponent();
     };
 }

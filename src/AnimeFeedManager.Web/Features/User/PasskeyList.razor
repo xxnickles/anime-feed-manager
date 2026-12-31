@@ -3,18 +3,29 @@
 <div id="@Id" class="overflow-hidden rounded-box border-2 border-base-content/15 bg-base-200">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-base-content/10 bg-base-300 px-4 py-3">
         <span class="text-sm font-semibold text-base-content/75">@CountLabel</span>
-        <form id="@RemoveFormId"
-              class="flex items-center gap-3"
-              hx-post="@RemoveRoute"
-              hx-target="@($"#{Id}")"
-              hx-swap="outerHTML"
-              hx-indicator="#passkey-loader"
-              hx-confirm="Remove the selected passkeys? They will no longer sign you in to this site.">
-            <span id="passkey-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
-            <button type="submit" class="btn btn-error btn-outline btn-sm" disabled="@(!HasRemovable)">
-                Remove selected
-            </button>
-        </form>
+        <div class="flex flex-wrap items-center gap-3">
+            <form id="@RemoveFormId"
+                  class="flex items-center gap-3"
+                  hx-post="@RemoveRoute"
+                  hx-target="@($"#{Id}")"
+                  hx-swap="outerHTML"
+                  hx-indicator="#passkey-loader"
+                  hx-confirm="Remove the selected passkeys? They will no longer sign you in to this site.">
+                @* Blank ids are ignored; with nothing selected, the post still binds and gets the validation message. *@
+                <input type="hidden" name="@nameof(RemovePasskeysViewModel.CredentialIds)" value=""/>
+                <span id="passkey-loader" class="loading loading-spinner loading-sm htmx-indicator"></span>
+                <button type="submit" class="btn btn-error btn-outline btn-sm" disabled="@(!HasRemovable)">
+                    Remove selected
+                </button>
+            </form>
+            <form hx-post="@AddRoute"
+                  hx-target="@($"#{Id}")"
+                  hx-swap="outerHTML"
+                  hx-indicator="#passkey-loader">
+                <NonEmptyBody/>
+                <button type="submit" class="btn btn-primary btn-sm">Add a passkey</button>
+            </form>
+        </div>
     </div>
 
     <ul>
@@ -79,6 +90,8 @@
 
 @code {
     public const string Id = "passkeys";
+    public const string PageRoute = "/account";
+    public const string AddRoute = "/account/passkeys/add";
     public const string RemoveRoute = "/account/passkeys/remove";
     public const string RenameRoute = "/account/passkeys/rename";
     private const string RemoveFormId = "passkey-remove";

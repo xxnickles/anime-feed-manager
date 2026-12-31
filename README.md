@@ -55,12 +55,13 @@ None is required: the AppHost supplies every required setting, and its values wi
 >   "IsEncrypted": false,
 >   "Values": {
 >     "AzureWebJobs.ScheduledTvLibraryUpdate.Disabled": "true",
+>     "AzureWebJobs.SeasonRushTvLibraryUpdate.Disabled": "true",
 >     "DOTNET_SYSTEM_NET_DISABLEIPV6": "1"
 >   }
 > }
 > ```
 >
-> The first setting stops the hourly import, leaving imports to the admin UI; the second makes Functions use IPv4 only.
+> The first two settings stop the scheduled imports, leaving imports to the admin UI; the third makes Functions use IPv4 only.
 
 **Email**: every email lands in a local [Mailpit](https://mailpit.axllent.org) inbox, linked from the `mailpit` resource in the Aspire dashboard; nothing is delivered externally, so any made-up address works. Messages are discarded when Aspire stops.
 
