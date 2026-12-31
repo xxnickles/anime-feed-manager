@@ -1,6 +1,7 @@
 using AnimeFeedManager.Features.User.Accounts.Events;
 using AnimeFeedManager.Features.User.Authentication.Events;
 using AnimeFeedManager.Features.User.EmailLinks.Events;
+using AnimeFeedManager.Features.User.Passkeys.Events;
 using AnimeFeedManager.Features.User.Recovery.Events;
 
 namespace AnimeFeedManager.Features.User;
@@ -10,6 +11,7 @@ namespace AnimeFeedManager.Features.User;
 [JsonSerializable(typeof(RegistrationLinkRequested))]
 [JsonSerializable(typeof(RunEmailLinkCleanup))]
 [JsonSerializable(typeof(AccountDeleted))]
+[JsonSerializable(typeof(PasskeyAdded))]
 [JsonSerializable(typeof(AdminRoleGranted))]
 [JsonSerializable(typeof(AccountPurged))]
 [EventPayloadSerializerContext(typeof(AccountPurged))]

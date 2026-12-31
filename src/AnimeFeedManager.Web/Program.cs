@@ -37,17 +37,18 @@ var app = builder.Build();
 app.UseCustomHostOnly();
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler("/Error", createScopeForErrors: true);
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 else
 {
-    // The developer exception page is a full document; in-page htmx requests get the error dialog instead.
-    app.UseWhen(context => HtmxRequestMiddleware.GetHtmxRequestType(context) is Partial,
-        branch => branch.UseExceptionHandler("/Error", createScopeForErrors: true));
+    // The developer exception page is a full document; in-page htmx requests fall through to the error dialog.
+    // The exception handler stays out of the branch: a branch has no routing, so its re-execute ends in a 404.
+    app.UseWhen(context => HtmxRequestMiddleware.GetHtmxRequestType(context) is not Partial,
+        branch => branch.UseDeveloperExceptionPage());
 }
 
 // Own scope: the re-execute is a second Blazor render, and the first render's scoped services refuse re-initialization.

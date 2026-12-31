@@ -1,5 +1,7 @@
+using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Passkeys;
+using AnimeFeedManager.Features.User.Passkeys.Events;
 using static AnimeFeedManager.Features.Tests.Helpers.TestPasskeys;
 
 namespace AnimeFeedManager.Features.Tests.User.Passkeys;
@@ -7,6 +9,7 @@ namespace AnimeFeedManager.Features.Tests.User.Passkeys;
 public class UserPasskeysTests
 {
     private static readonly NoEmptyString UserId = NoEmptyString.FromString("user-1");
+    private static readonly PasskeyOwner Owner = new(UserId, Email.FromString("someone@example.com"));
     private static readonly CredentialId Current = Id(1);
 
     #region Selection Guard Tests
@@ -125,6 +128,52 @@ public class UserPasskeysTests
         var result = await UserPasskeys.Add(UserId, Passkey(1), store.Add, TestContext.Current.CancellationToken);
 
         result.AssertOnError(error => Assert.IsType<AuthError.PasskeyAlreadyRegistered>(error.Value));
+    }
+
+    [Fact]
+    public async Task Should_Queue_Owner_Notice_When_Passkey_Is_Added()
+    {
+        var store = new InMemoryPasskeys([Passkey(1)]);
+        ImmutableArray<DomainMessage> sent = [];
+
+        var result = await UserPasskeys.AddWithNotice(Owner, Passkey(2), store.Add, (messages, _) =>
+        {
+            sent = [.. messages];
+            return Task.FromResult(Result<Unit, DeliveryError>.Success(new Unit()));
+        }, TestContext.Current.CancellationToken);
+
+        result.AssertSuccess();
+        Assert.Equal(new PasskeyAdded(Owner.UserId, Owner.Email), Assert.Single(sent));
+    }
+
+    [Fact]
+    public async Task Should_Queue_No_Notice_When_Passkey_Id_Is_Taken()
+    {
+        var store = new InMemoryPasskeys([Passkey(1)]);
+        var sent = false;
+
+        var result = await UserPasskeys.AddWithNotice(Owner, Passkey(1), store.Add, (_, _) =>
+        {
+            sent = true;
+            return Task.FromResult(Result<Unit, DeliveryError>.Success(new Unit()));
+        }, TestContext.Current.CancellationToken);
+
+        result.AssertOnError(error => Assert.IsType<AuthError.PasskeyAlreadyRegistered>(error.Value));
+        Assert.False(sent);
+    }
+
+    [Fact]
+    public async Task Should_Keep_The_Added_Passkey_When_The_Notice_Cannot_Be_Queued()
+    {
+        var store = new InMemoryPasskeys([]);
+
+        var result = await UserPasskeys.AddWithNotice(Owner, Passkey(1), store.Add,
+            (_, _) => Task.FromResult(Result<Unit, DeliveryError>.Failure(
+                new DeliveryError.NotDelivered([], new Exception("boom")))),
+            TestContext.Current.CancellationToken);
+
+        result.AssertSuccess();
+        Assert.Equal([Id(1)], store.Stored.Select(p => p.Id));
     }
 
     #endregion

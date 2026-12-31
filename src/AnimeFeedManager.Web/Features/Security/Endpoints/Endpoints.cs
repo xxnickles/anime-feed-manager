@@ -16,6 +16,8 @@ internal static class Endpoints
         group.MapPost(SecurityHandlers.CompleteRecoveryRoute, SecurityHandlers.CompleteRecovery);
         group.MapGet("/logout", SecurityHandlers.Logout);
 
+        group.MapPost(PasskeyList.AddRoute, PasskeyHandlers.StartAddPasskey).RequireAuthorization();
+        group.MapPost(PasskeyHandlers.CompleteAddRoute, PasskeyHandlers.CompleteAddPasskey).RequireAuthorization();
         group.MapPost(PasskeyList.RemoveRoute, PasskeyHandlers.RemovePasskeys).RequireAuthorization();
         group.MapPost(PasskeyList.RenameRoute, PasskeyHandlers.RenamePasskey).RequireAuthorization();
 

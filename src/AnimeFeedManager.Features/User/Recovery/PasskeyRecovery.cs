@@ -84,7 +84,7 @@ public static class PasskeyRecovery
             .Bind(link => FindLinkUser(link, userGetter, cancellationToken));
 
     /// <summary>
-    /// Consumes the link and stores <paramref name="passkey"/> for its user; fails with
+    /// Consumes the link, stores <paramref name="passkey"/> for its user and queues their notice email; fails with
     /// <see cref="AuthError.EmailLinkInvalid"/> when the passkey was created for someone else.
     /// </summary>
     public static Task<Result<ValidStoredUser, RecoveryLinkError>> Confirm(
@@ -95,6 +95,7 @@ public static class PasskeyRecovery
         EmailLinkConsumer consumer,
         ExistentUserGetterById userGetter,
         PasskeyAdder passkeyAdder,
+        DomainCollectionSender sender,
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
         Inspect(token, getter, now, cancellationToken)
@@ -103,7 +104,8 @@ public static class PasskeyRecovery
             .Bind(link => OwnedBy(link, passkeyOwner))
             .Consume(consumer, cancellationToken)
             .Bind(link => FindLinkUser(link, userGetter, cancellationToken))
-            .Bind(user => UserPasskeys.Add(user.UserId, passkey, passkeyAdder, cancellationToken)
+            .Bind(user => UserPasskeys.AddWithNotice(new PasskeyOwner(user.UserId, user.Email), passkey,
+                    passkeyAdder, sender, cancellationToken)
                 .MapError(AsLinkError)
                 .Map(_ => user));
 

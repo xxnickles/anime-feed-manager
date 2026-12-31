@@ -2,6 +2,7 @@ using AnimeFeedManager.Features.Infrastructure.Messaging;
 using AnimeFeedManager.Features.User.Authentication;
 using AnimeFeedManager.Features.User.Authentication.Storage.Stores;
 using AnimeFeedManager.Features.User.EmailLinks;
+using AnimeFeedManager.Features.User.Passkeys.Events;
 using AnimeFeedManager.Features.User.Recovery;
 using AnimeFeedManager.Features.User.Recovery.Events;
 using AnimeFeedManager.Features.User.Recovery.Storage.Stores;
@@ -203,7 +204,7 @@ public class PasskeyRecoveryTests
 
         var result = await PasskeyRecovery.Confirm(EmailLinkToken.New().Encode(), NoEmptyString.FromString("user-2"),
             TestPasskeys.Passkey(1), LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser),
-            passkeys.Add, Now, TestContext.Current.CancellationToken);
+            passkeys.Add, new RecordingSender().Send, Now, TestContext.Current.CancellationToken);
 
         result.AssertOnError(error => Assert.IsType<AuthError.EmailLinkInvalid>(error.Value));
         Assert.False(consumer.Called);
@@ -267,14 +268,16 @@ public class PasskeyRecoveryTests
         var token = EmailLinkToken.New();
         var consumer = new RecordingConsumer(Result<Unit, StorageError>.Success(new Unit()));
         var passkeys = new InMemoryPasskeys([]);
+        var sender = new RecordingSender();
 
         var result = await PasskeyRecovery.Confirm(token.Encode(), AUser.UserId, TestPasskeys.Passkey(1),
-            LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser), passkeys.Add, Now,
-            TestContext.Current.CancellationToken);
+            LinkGetter(StoredLink(Now.AddMinutes(1))), consumer.Consume, UserById(AUser), passkeys.Add,
+            sender.Send, Now, TestContext.Current.CancellationToken);
 
         result.AssertOnSuccess(user => Assert.Equal(AUser, user));
         Assert.Equal((token.Hash, LinkETag), consumer.ConsumedWith);
         Assert.Equal([TestPasskeys.Id(1)], passkeys.Stored.Select(p => p.Id));
+        Assert.Equal(new PasskeyAdded("user-1", "someone@example.com"), Assert.Single(sender.Sent));
     }
 
     #endregion
@@ -284,7 +287,8 @@ public class PasskeyRecoveryTests
     private static Task<Result<ValidStoredUser, RecoveryLinkError>> Confirm(StoredRecoveryLink link,
         RecordingConsumer consumer, ExistentUserGetterById userGetter, InMemoryPasskeys passkeys) =>
         PasskeyRecovery.Confirm(EmailLinkToken.New().Encode(), AUser.UserId, TestPasskeys.Passkey(1), LinkGetter(link),
-            consumer.Consume, userGetter, passkeys.Add, Now, TestContext.Current.CancellationToken);
+            consumer.Consume, userGetter, passkeys.Add, new RecordingSender().Send, Now,
+            TestContext.Current.CancellationToken);
 
     private static ValidStoredUser AUser =>
         new(Email.FromString("someone@example.com"), NoEmptyString.FromString("user-1"), UserRole.User());

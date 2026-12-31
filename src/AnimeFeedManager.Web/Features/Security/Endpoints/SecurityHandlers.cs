@@ -213,6 +213,7 @@ internal static class SecurityHandlers
         [FromForm] RecoverConfirmViewModel viewModel,
         HttpContext httpContext,
         ITableClientFactory tableClientFactory,
+        IDomainPostman domainPostman,
         ILogger<RecoverPage> logger,
         CancellationToken cancellationToken)
     {
@@ -227,6 +228,7 @@ internal static class SecurityHandlers
                 tableClientFactory.TableStorageEmailLinkConsumer(),
                 tableClientFactory.TableStorageExistentUserGetterById(),
                 tableClientFactory.TableStoragePasskeyAdder(),
+                domainPostman.SendMessages,
                 DateTimeOffset.UtcNow,
                 cancellationToken))
             .MarkActivityErroredOnError()
