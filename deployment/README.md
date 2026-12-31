@@ -49,6 +49,7 @@ These values are hardcoded in the infrastructure workflow (`.github/workflows/am
 | `smtpFromName` | `Anime Feed Manager` | Email sender display name |
 | `feedNotificationSchedule` | `0 0 * * * *` | Cron schedule for feed notifications (hourly) |
 | `scrapingSchedule` | `0 0 4 * * 6` | Cron schedule for full library scraping (weekly Saturday 4 AM UTC) |
+| `seasonRushScrapingSchedule` | `0 0 4 1-20 1,4,7,10 0-5` | Cron schedule for the extra scraping at each [season start](#season-rush) |
 | `automatedBindingSchedule` | `0 20 5 * * *` | Cron schedule for automated SubsPlease bindings (daily 5:20 AM UTC) |
 | `feedSettlementSchedule` | `0 40 6 * * *` | Cron schedule for nyaa feed settlement (daily 6:40 AM UTC) |
 | `emailLinkCleanupSchedule` | `0 0 7 * * *` | Cron schedule for deleting expired email links (daily 7 AM UTC) |
@@ -74,43 +75,22 @@ Schedules use Azure Functions NCrontab format with **6 fields**:
 - `0 0 * * * *` - Every hour at minute 0 (default for notifications)
 - `0 0 0 * * *` - Every day at midnight UTC
 - `0 0 4 * * 6` - Every Saturday at 4 AM UTC (default for scraping)
+- `0 0 4 1-20 1,4,7,10 0-5` - Days 1-20 of each season's first month at 4 AM UTC, except Saturdays (day of month and day of week must both match)
 - `0 30 8 * * *` - Every day at 8:30 AM UTC
 - `0 0 */6 * * *` - Every 6 hours
 
-### Season Rush Mode
+### Season Rush
 
-During anime season transitions (~1 day before to ~20 days after season start), enable "rush mode" to catch new series faster.
+Two timers import the featured season. They never fire on the same day.
 
-**Season start dates:** Winter (Jan 1), Spring (Apr 1), Summer (Jul 1), Fall (Oct 1)
+| Setting | Runs (4 AM UTC) |
+|---------|------|
+| `ScrapingSchedule` | Every Saturday |
+| `SeasonRushScrapingSchedule` | Days 1-20 of January, April, July and October, except Saturdays |
 
-#### Schedule Presets
+Both refresh the season currently marked as featured, so feature the new season for the rush to pick up its series.
 
-| Mode | `scrapingSchedule` | Description |
-|------|-------------------|-------------|
-| **Normal** | `0 0 4 * * 6` | Weekly scraping |
-| **Rush** | `0 0 4 * * *` | Daily scraping (4 AM UTC) |
-
-#### CLI Commands
-
-**Switch to Rush Mode:**
-
-```bash
-az functionapp config appsettings set \
-  --name <FUNCTION_APP_NAME> \
-  --resource-group <RESOURCE_GROUP> \
-  --settings "ScrapingSchedule=0 0 4 * * *"
-```
-
-**Switch to Normal Mode:**
-
-```bash
-az functionapp config appsettings set \
-  --name <FUNCTION_APP_NAME> \
-  --resource-group <RESOURCE_GROUP> \
-  --settings "ScrapingSchedule=0 0 4 * * 6"
-```
-
-**Check Current Settings:**
+**Check current settings:**
 
 ```bash
 az functionapp config appsettings list \
@@ -120,9 +100,7 @@ az functionapp config appsettings list \
   --output table
 ```
 
-**Notes:**
-- App settings changes trigger automatic Function App restart (~30 seconds)
-- Schedule changes take effect immediately after restart
+An infrastructure deploy resets every schedule to the workflow's values.
 
 ## Custom Domain (Optional)
 

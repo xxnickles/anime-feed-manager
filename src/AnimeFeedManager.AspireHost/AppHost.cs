@@ -31,8 +31,9 @@ var functions = builder.AddAzureFunctionsProject("functions", "../AnimeFeedManag
     .WithEnvironment("SignalRConnectionString", signalR)
     // Every timer needs a schedule: an unresolved setting stops the host.
     .WithEnvironment("FeedNotificationSchedule", "0 0 * * * *")
-    // Hourly locally (daily or weekly in Azure), offset from the hourly feed run at :00.
+    // Hourly locally (weekly in Azure), offset from the hourly feed run at :00.
     .WithEnvironment("ScrapingSchedule", "0 10 * * * *")
+    .WithEnvironment("SeasonRushScrapingSchedule", "0 0 4 1-20 1,4,7,10 0-5")
     .WithEnvironment("AutomatedBindingSchedule", "0 20 * * * *")
     .WithEnvironment("FeedSettlementSchedule", "0 40 * * * *")
     .WithEnvironment("EmailLinkCleanupSchedule", "0 50 * * * *");

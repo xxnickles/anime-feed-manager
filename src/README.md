@@ -48,6 +48,7 @@ Aspire injects every required setting locally. In Azure, Bicep sets them (see [d
 | `WebApp:BaseUrl` | Public web app URL, for email links | Yes |
 | `FeedNotificationSchedule` | Notification timer (NCrontab, 6 fields) | Yes |
 | `ScrapingSchedule` | Library import timer | Yes |
+| `SeasonRushScrapingSchedule` | Extra library import timer at each season start | Yes |
 | `AutomatedBindingSchedule` | Automated binding timer | Yes |
 | `FeedSettlementSchedule` | Feed settlement timer | Yes |
 | `EmailLinkCleanupSchedule` | Expired email link cleanup timer | Yes |
